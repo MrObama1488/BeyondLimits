@@ -55,7 +55,7 @@ public final class VfxTexturedSoftMaskRenderer {
 
         VfxSoftMaskTexture.ensureRegistered();
         List<VfxClientSceneRunner.SceneFrame> frames = VfxClientRuntime.collectFrames(
-                minecraft.level.getGameTime(), minecraft.getTimer().getGameTimeDeltaPartialTick(false)
+                minecraft.level.getGameTime()
         );
         if (frames.isEmpty()) return;
 
