@@ -46,6 +46,9 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
             MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
             MachineEnergyConfig.CONSOLE_MAX_EXTRACT_PER_TICK
     );
+    // Runtime-only receive budget; never persisted across server ticks/restarts.
+    private long energyReceiveBudgetTick = Long.MIN_VALUE;
+    private int energyReceivedThisTick;
     private int chargeProgress;
     private int operationProgress;
     private long cooldownUntilGameTime;
@@ -103,8 +106,19 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
     @Override
     public int receiveMachineEnergy(int amount, boolean simulate) {
         if (level == null || level.isClientSide || !canReceiveMachineEnergy()) return 0;
-        int accepted = energyBuffer.receive(amount, simulate);
-        if (!simulate && accepted > 0) setChangedAndSync();
+        long gameTime = level.getGameTime();
+        if (energyReceiveBudgetTick != gameTime) {
+            energyReceiveBudgetTick = gameTime;
+            energyReceivedThisTick = 0;
+        }
+        int remainingBudget = Math.max(
+                0, MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK - energyReceivedThisTick
+        );
+        int accepted = energyBuffer.receive(Math.min(amount, remainingBudget), simulate);
+        if (!simulate && accepted > 0) {
+            energyReceivedThisTick += accepted;
+            setChangedAndSync();
+        }
         return accepted;
     }
 
