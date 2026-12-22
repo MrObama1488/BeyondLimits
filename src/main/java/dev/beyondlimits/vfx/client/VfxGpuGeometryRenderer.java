@@ -44,6 +44,22 @@ public final class VfxGpuGeometryRenderer {
                     .setLineState(RenderStateShard.DEFAULT_LINE)
                     .createCompositeState(false)
     );
+    private static final RenderType GLOW_SURFACES = RenderType.create(
+            "beyondlimits:vfx_glow_surfaces",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            1024,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(VfxShaderRegistry::glowShader))
+                    .setTextureState(RenderStateShard.NO_TEXTURE)
+                    .setTransparencyState(RenderStateShard.ADDITIVE_TRANSPARENCY)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false)
+    );
     private static volatile List<VfxClientSceneRunner.SceneFrame> frames = List.of();
 
     private VfxGpuGeometryRenderer() {}
@@ -74,16 +90,91 @@ public final class VfxGpuGeometryRenderer {
         RenderType renderType = VfxShaderRegistry.glowShader() == null
                 ? RenderType.lines() : GLOW_LINES;
         VertexConsumer lines = buffers.getBuffer(renderType);
+        VertexConsumer surfaces = VfxShaderRegistry.glowShader() == null
+                ? null : buffers.getBuffer(GLOW_SURFACES);
         PoseStack.Pose pose = poseStack.last();
 
         for (VfxClientSceneRunner.SceneFrame frame : snapshot) {
             if (!minecraft.level.dimension().location().toString().equals(frame.dimensionId())) continue;
             if (minecraft.player.distanceToSqr(frame.x(), frame.y(), frame.z()) > 96.0D * 96.0D) continue;
             renderFrame(lines, pose, frame);
+            if (surfaces != null) renderSurfaceFrame(surfaces, pose, frame);
         }
 
         buffers.endBatch(renderType);
+        if (surfaces != null) buffers.endBatch(GLOW_SURFACES);
         poseStack.popPose();
+    }
+
+    /**
+     * Filled additive surfaces complement the line pass. These broad ribbons provide
+     * readable width and layered energy without relying on thousands of particles.
+     */
+    private static void renderSurfaceFrame(VertexConsumer out, PoseStack.Pose pose,
+                                           VfxClientSceneRunner.SceneFrame frame) {
+        double x = frame.x();
+        double y = frame.y() + 1.0D;
+        double z = frame.z();
+        double progress = clamp(frame.progress(), 0.0D, 1.0D);
+        double time = frame.elapsedTicks();
+        double scale = frame.quality().visualRadius()
+                * (frame.sceneId().endsWith("_2") ? 1.35D
+                : frame.sceneId().endsWith("_0") ? 0.82D : 1.0D);
+
+        switch (frame.phaseId()) {
+            case "shockwave" -> {
+                double eased = progress * progress * (3.0D - 2.0D * progress);
+                double radius = (0.6D + eased * 7.5D) * scale;
+                double width = (0.16D + 0.34D * (1.0D - progress)) * scale;
+                int alpha = (int) (112.0D * (1.0D - progress) * frame.quality().glowIntensity());
+                ringRibbon(out, pose, x, y + 0.075D * scale, z, radius,
+                        width, time * 0.012D, 1.0F, 0.78F, 0.46F, alpha);
+                ringRibbon(out, pose, x, y + 0.105D * scale, z, radius * 0.91D,
+                        width * 0.42D, -time * 0.009D, 1.0F, 0.30F, 0.08F, alpha * 3 / 4);
+            }
+            case "pulse" -> {
+                double radius = (0.65D + progress * 5.0D) * scale;
+                int alpha = (int) (72.0D * (1.0D - progress) * frame.quality().glowIntensity());
+                ringRibbon(out, pose, x, y + progress * 0.65D, z, radius,
+                        0.075D * scale, time * 0.028D, 0.16F, 0.72F, 1.0F, alpha);
+            }
+            case "mushroom_cap" -> {
+                double growth = progress * progress * (3.0D - 2.0D * progress);
+                double capY = y + (5.0D + growth * 3.2D) * scale;
+                double radius = (0.9D + growth * 4.2D) * scale;
+                int alpha = (int) (54.0D * (1.0D - progress * 0.55D)
+                        * frame.quality().glowIntensity());
+                ringRibbon(out, pose, x, capY, z, radius, 0.20D * scale,
+                        time * 0.008D, 0.88F, 0.34F, 0.14F, alpha);
+            }
+            default -> { }
+        }
+    }
+
+    /** Emits a filled annular ribbon as camera-independent world-space quads. */
+    private static void ringRibbon(VertexConsumer out, PoseStack.Pose pose,
+                                   double x, double y, double z, double radius,
+                                   double width, double rotation,
+                                   float red, float green, float blue, int alpha) {
+        if (alpha <= 0 || radius <= 0.0D || width <= 0.0D) return;
+        double inner = Math.max(0.0D, radius - width * 0.5D);
+        double outer = radius + width * 0.5D;
+        int innerAlpha = Math.min(255, alpha);
+        int outerAlpha = Math.max(0, alpha / 5);
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+            vertex(out, pose, x + c0 * inner, y, z + s0 * inner,
+                    red, green, blue, innerAlpha);
+            vertex(out, pose, x + c0 * outer, y, z + s0 * outer,
+                    red, green, blue, outerAlpha);
+            vertex(out, pose, x + c1 * outer, y, z + s1 * outer,
+                    red, green, blue, outerAlpha);
+            vertex(out, pose, x + c1 * inner, y, z + s1 * inner,
+                    red, green, blue, innerAlpha);
+        }
     }
 
     private static void renderFrame(VertexConsumer out, PoseStack.Pose pose,
