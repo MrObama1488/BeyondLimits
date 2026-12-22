@@ -9,6 +9,7 @@ import dev.beyondlimits.vfx.core.VfxSceneRegistry;
 import dev.beyondlimits.vfx.core.VfxTimeline;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -86,9 +87,14 @@ public final class VfxClientSceneRunner {
         for (VfxSceneManager.ActiveScene active : scenes.snapshot(clientGameTime)) {
             VfxSceneInstance instance = active.instance();
             float fractionalElapsed = active.elapsedTicks() + interpolation;
+            List<VfxTimeline.ActivePhase> activePhases = new ArrayList<>(
+                    instance.definition().timeline().activeAt(fractionalElapsed));
+            // When quality is constrained, prefer the newest phase so the current beat
+            // remains visible instead of allowing an older overlapping layer to mask it.
+            activePhases.sort(Comparator.comparingInt(
+                    (VfxTimeline.ActivePhase phase) -> phase.phase().startTick()).reversed());
             int renderedLayers = 0;
-            for (VfxTimeline.ActivePhase phase : instance.definition().timeline()
-                    .activeAt(fractionalElapsed)) {
+            for (VfxTimeline.ActivePhase phase : activePhases) {
                 if (renderedLayers >= quality.maxConcurrentLayers()) break;
                 long phaseSeed = mixSeed(instance.seed(), phase.phase().id().hashCode());
                 frames.add(new SceneFrame(
