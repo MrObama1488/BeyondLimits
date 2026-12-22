@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "profile=0": { "model": "beyondlimits:block/effect_console" },
+    "profile=1": { "model": "beyondlimits:block/effect_console" },
+    "profile=2": { "model": "beyondlimits:block/effect_console" }
+  }
+}
