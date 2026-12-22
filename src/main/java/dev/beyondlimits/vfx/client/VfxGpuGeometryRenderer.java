@@ -137,6 +137,19 @@ public final class VfxGpuGeometryRenderer {
                 ringRibbon(out, pose, x, y + progress * 0.65D, z, radius,
                         0.075D * scale, time * 0.028D, 0.16F, 0.72F, 1.0F, segments(frame), alpha);
             }
+            case "smoke_column" -> {
+                double growth = progress * progress * (3.0D - 2.0D * progress);
+                double height = (2.0D + growth * 8.0D) * scale;
+                double baseRadius = (0.48D + growth * 0.95D) * scale;
+                int alpha = (int) (34.0D * (1.0D - progress * 0.22D)
+                        * frame.quality().glowIntensity());
+                smokeShell(out, pose, x, y, z, height, baseRadius * 0.92D,
+                        time, segments(frame), 0.72F, 0.76F, 0.78F, alpha);
+                smokeShell(out, pose, x, y, z, height * 0.96D, baseRadius * 0.66D,
+                        time * 0.83D + 1.7D, segments(frame), 0.48F, 0.53F, 0.56F, alpha * 3 / 4);
+                smokeShell(out, pose, x, y, z, height * 0.82D, baseRadius * 0.38D,
+                        time * 1.19D + 3.1D, segments(frame), 0.86F, 0.83F, 0.76F, alpha / 2);
+            }
             case "mushroom_cap" -> {
                 double growth = progress * progress * (3.0D - 2.0D * progress);
                 double capY = y + (5.0D + growth * 3.2D) * scale;
@@ -165,6 +178,54 @@ public final class VfxGpuGeometryRenderer {
                         1.0F, 0.78F, 0.24F, segments(frame), alpha * 3 / 4);
             }
             default -> { }
+        }
+    }
+
+    /**
+     * Procedural, animated smoke-column shell. Three independently drifting strata
+     * overlap to form a continuous silhouette; this is a geometric approximation,
+     * not a physically simulated or ray-marched volume.
+     */
+    private static void smokeShell(VertexConsumer out, PoseStack.Pose pose,
+                                   double x, double y, double z, double height, double radius,
+                                   double time, int segments,
+                                   float red, float green, float blue, int alpha) {
+        if (alpha <= 0 || height <= 0.0D || radius <= 0.0D) return;
+        int verticalSteps = Math.max(6, segments / 8);
+        for (int band = 0; band < verticalSteps; band++) {
+            double v0 = (double) band / verticalSteps;
+            double v1 = (double) (band + 1) / verticalSteps;
+            double envelope0 = 0.52D + 0.48D * Math.sin(Math.PI * (0.08D + v0 * 0.82D));
+            double envelope1 = 0.52D + 0.48D * Math.sin(Math.PI * (0.08D + v1 * 0.82D));
+            double taper0 = 0.72D + v0 * 0.50D + 0.12D * Math.sin(v0 * 7.0D + time * 0.018D);
+            double taper1 = 0.72D + v1 * 0.50D + 0.12D * Math.sin(v1 * 7.0D + time * 0.018D);
+            for (int i = 0; i < segments; i++) {
+                double a0 = Math.PI * 2.0D * i / segments;
+                double a1 = Math.PI * 2.0D * (i + 1) / segments;
+                double wobble00 = 1.0D
+                        + 0.10D * Math.sin(a0 * 3.0D + time * 0.021D + v0 * 8.0D)
+                        + 0.045D * Math.sin(a0 * 7.0D - time * 0.013D + v0 * 15.0D);
+                double wobble01 = 1.0D
+                        + 0.10D * Math.sin(a1 * 3.0D + time * 0.021D + v0 * 8.0D)
+                        + 0.045D * Math.sin(a1 * 7.0D - time * 0.013D + v0 * 15.0D);
+                double wobble10 = 1.0D
+                        + 0.10D * Math.sin(a0 * 3.0D + time * 0.021D + v1 * 8.0D)
+                        + 0.045D * Math.sin(a0 * 7.0D - time * 0.013D + v1 * 15.0D);
+                double wobble11 = 1.0D
+                        + 0.10D * Math.sin(a1 * 3.0D + time * 0.021D + v1 * 8.0D)
+                        + 0.045D * Math.sin(a1 * 7.0D - time * 0.013D + v1 * 15.0D);
+                double drift0 = Math.sin(time * 0.012D + v0 * 4.0D) * radius * 0.12D;
+                double drift1 = Math.sin(time * 0.012D + v1 * 4.0D) * radius * 0.12D;
+                double r00 = radius * taper0 * envelope0 * wobble00;
+                double r01 = radius * taper0 * envelope0 * wobble01;
+                double r10 = radius * taper1 * envelope1 * wobble10;
+                double r11 = radius * taper1 * envelope1 * wobble11;
+                int a = Math.max(0, Math.min(255, (int) (alpha * (0.55D + 0.45D * envelope0))));
+                vertex(out, pose, x + drift0 + Math.cos(a0) * r00, y + v0 * height, z + Math.sin(a0) * r00, red, green, blue, a);
+                vertex(out, pose, x + drift0 + Math.cos(a1) * r01, y + v0 * height, z + Math.sin(a1) * r01, red, green, blue, a / 3);
+                vertex(out, pose, x + drift1 + Math.cos(a1) * r11, y + v1 * height, z + Math.sin(a1) * r11, red, green, blue, a / 3);
+                vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a);
+            }
         }
     }
 
