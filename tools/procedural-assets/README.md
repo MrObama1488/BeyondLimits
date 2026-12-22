@@ -137,3 +137,19 @@ frame deltas, unusually large temporal transitions, and the last-to-first loop
 seam. It reports PASS/WARN/FAIL. These numeric checks do not replace playback
 review: they cannot reliably identify perceptual flicker, unnatural motion,
 silhouette quality, or visual defects in Minecraft.
+
+## Layered cloud-volume previews
+
+Generate a cyclic RGBA flipbook with independent density scales:
+```bash
+python tools/procedural-assets/generate_cloud_layers.py --size 256 --frames 24 --fps 12
+python tools/procedural-assets/test_cloud_layers.py
+```
+
+The channels separate broad cloud mass (R), travelling folds (G), fine turbulence
+(B), and erosion detail (A). Low-frequency domain warping bends the broad field;
+medium and fine scales move at distinct integer phase frequencies so the cycle
+closes deterministically. This is a layered 2D density-field authoring aid, not
+true volumetric rendering. Outputs stay under
+`tools/procedural-assets/cloud-layer-preview/` and must not enter runtime
+resources until Central Development approves a UV/sampler/material contract.
