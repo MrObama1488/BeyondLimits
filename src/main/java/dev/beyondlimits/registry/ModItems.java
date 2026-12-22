@@ -1,7 +1,9 @@
 package dev.beyondlimits.registry;
 
 import dev.beyondlimits.BeyondLimits;
+import dev.beyondlimits.item.SurveyorItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -13,8 +15,12 @@ public final class ModItems {
             ITEMS.register("reinforced_casing",
                     () -> new BlockItem(
                             ModBlocks.REINFORCED_CASING.get(),
-                            new net.minecraft.world.item.Item.Properties()
+                            new Item.Properties()
                     ));
+
+    public static final DeferredItem<SurveyorItem> SURVEYOR =
+            ITEMS.register("surveyor",
+                    () -> new SurveyorItem(new Item.Properties().stacksTo(1)));
 
     private ModItems() {
     }
