@@ -58,7 +58,7 @@ The current transport adapter uses NeoForge 1.21.1 custom play payloads:
 - Camera feedback combines nearby scene impulses, interpolates between client ticks, applies distance attenuation, and clamps yaw, pitch and roll. It is cosmetic and limited to first-person view.
 - Scene playback is cleared when the client world changes; distant particle layers and dimension mismatches are culled.
 
-Cosmetic light contributions, optional post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is an integrated particle-based pass, not the final cinematic quality target.
+Cosmetic light contributions, optional post-processing and in-game visual profiling remain future work. Adaptive particle submission budgeting is implemented, while the current particle renderer remains an integrated particle-based pass rather than the final cinematic quality target.
 
 ## Automated asset pipeline (Blender-free)
 
