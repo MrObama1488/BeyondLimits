@@ -110,7 +110,15 @@ public final class StructureValidator {
                     boolean boundary = x == minX || x == maxX
                             || y == minY || y == maxY
                             || z == minZ || z == maxZ;
-                    boolean casingRequired = profile.requiresCasing(boundary);
+                    boolean casingRequired = profile.requiresCasing(
+                            boundary,
+                            x - minX,
+                            y - minY,
+                            z - minZ,
+                            width,
+                            height,
+                            depth
+                    );
 
                     if (casingRequired && !state.is(ModBlocks.REINFORCED_CASING.get())) {
                         return StructureScanResult.failure(
