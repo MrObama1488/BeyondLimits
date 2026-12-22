@@ -31,5 +31,6 @@
   "structure.beyondlimits.unloaded_chunk": "Необходимый чанк не загружен. Загрузите окружающую область и повторите сканирование.",
   "structure.beyondlimits.outside_world": "Конструкция выходит за пределы допустимой высоты мира.",
   "structure.beyondlimits.problem_position": "Проблемные координаты: %s, %s, %s.",
-  "structure.beyondlimits.missing_component": "Не хватает обязательного компонента установки"
+  "structure.beyondlimits.missing_component": "Не хватает обязательного компонента установки",
+  "structure.beyondlimits.misplaced_component": "Компонент установки расположен не в предназначенной для него части конструкции"
 }
