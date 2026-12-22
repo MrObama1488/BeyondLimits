@@ -156,6 +156,15 @@ public final class VfxGpuGeometryRenderer {
                 double radius = (0.9D + growth * 4.2D) * scale;
                 int alpha = (int) (54.0D * (1.0D - progress * 0.55D)
                         * frame.quality().glowIntensity());
+                int domeAlpha = (int) (alpha * 0.72D);
+                mushroomCapShell(out, pose, x, capY, z, radius, 1.18D * scale,
+                        time, segments(frame), 0.72F, 0.25F, 0.12F, domeAlpha);
+                mushroomCapShell(out, pose, x, capY - 0.035D * scale, z, radius * 0.78D,
+                        0.92D * scale, time * 0.73D + 1.4D, segments(frame),
+                        0.96F, 0.53F, 0.24F, domeAlpha * 3 / 4);
+                mushroomCapShell(out, pose, x, capY - 0.065D * scale, z, radius * 0.52D,
+                        0.62D * scale, time * 1.17D + 2.8D, segments(frame),
+                        1.0F, 0.82F, 0.55F, domeAlpha / 2);
                 ringRibbon(out, pose, x, capY, z, radius, 0.20D * scale,
                         time * 0.008D, 0.88F, 0.34F, 0.14F, segments(frame), alpha);
             }
@@ -227,6 +236,55 @@ public final class VfxGpuGeometryRenderer {
                 vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a);
             }
         }
+    }
+
+    /**
+     * Procedural domed crown surface. Radial bands create a coherent filled silhouette;
+     * low-frequency lobes and travelling angular deformation keep the edge irregular
+     * without frame-to-frame randomization. This remains a translucent mesh, not a
+     * volumetric medium.
+     */
+    private static void mushroomCapShell(VertexConsumer out, PoseStack.Pose pose,
+                                         double x, double baseY, double z,
+                                         double radius, double domeHeight, double time,
+                                         int segments, float red, float green, float blue, int alpha) {
+        if (alpha <= 0 || radius <= 0.0D || domeHeight <= 0.0D) return;
+        int radialSteps = Math.max(6, segments / 10);
+        for (int band = 0; band < radialSteps; band++) {
+            double r0 = (double) band / radialSteps;
+            double r1 = (double) (band + 1) / radialSteps;
+            for (int i = 0; i < segments; i++) {
+                double a0 = Math.PI * 2.0D * i / segments;
+                double a1 = Math.PI * 2.0D * (i + 1) / segments;
+                double[] p00 = capPoint(x, baseY, z, radius, domeHeight, r0, a0, time);
+                double[] p01 = capPoint(x, baseY, z, radius, domeHeight, r0, a1, time);
+                double[] p11 = capPoint(x, baseY, z, radius, domeHeight, r1, a1, time);
+                double[] p10 = capPoint(x, baseY, z, radius, domeHeight, r1, a0, time);
+                double edgeFade = Math.max(0.0D, 1.0D - Math.pow(r1, 5.0D));
+                int bandAlpha = Math.max(0, Math.min(255, (int) Math.round(alpha * edgeFade)));
+                vertex(out, pose, p00[0], p00[1], p00[2], red, green, blue, bandAlpha);
+                vertex(out, pose, p01[0], p01[1], p01[2], red, green, blue, bandAlpha);
+                vertex(out, pose, p11[0], p11[1], p11[2], red, green, blue, bandAlpha);
+                vertex(out, pose, p10[0], p10[1], p10[2], red, green, blue, bandAlpha);
+            }
+        }
+    }
+
+    private static double[] capPoint(double x, double baseY, double z,
+                                     double radius, double domeHeight,
+                                     double radial, double angle, double time) {
+        double lobe = 1.0D
+                + 0.075D * Math.sin(angle * 5.0D + time * 0.012D)
+                + 0.035D * Math.sin(angle * 9.0D - time * 0.008D + radial * 3.0D);
+        double radialUnit = Math.min(0.999D, radial);
+        double dome = Math.sqrt(Math.max(0.0D, 1.0D - radialUnit * radialUnit));
+        double travellingFold = 0.035D * Math.sin(angle * 4.0D - time * 0.015D + radial * 5.0D)
+                * radialUnit;
+        double localRadius = radius * radial * lobe;
+        double px = x + Math.cos(angle) * localRadius;
+        double pz = z + Math.sin(angle) * localRadius;
+        double py = baseY + domeHeight * dome * (1.0D + travellingFold);
+        return new double[]{px, py, pz};
     }
 
     /** Emits a low-cost latitude/longitude shell with a soft equatorial opacity profile. */
