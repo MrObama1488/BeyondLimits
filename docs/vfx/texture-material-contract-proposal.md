@@ -6,8 +6,8 @@ Owner: 3D Art (asset semantics); Central Development (runtime API, GPU layout, s
 
 ## 1. Current compatibility boundary
 
-The audited Central Development HEAD at this revision is `ced633e7a0b6be803b88180311f4717785098e97` (`Synchronize crown geometry with smoke plume timeline`).
-The latest Central Development change synchronizes crown geometry with the smoke-plume timeline. The current glow shader still has no samplers and accepts only Position and Color attributes. Flipbook previews therefore remain offline art-review assets; runtime animation requires an approved UV/sampler/material path.
+The audited Central Development HEAD at this revision is `47b18c6f9e3a75f82a6e68dca23ed54e750bb1e3` (`Add broad travelling folds and a curled crown rim`).
+The latest Central Development change adds broad travelling folds and a curled crown rim to procedural geometry. The glow shader contract remains untextured: no samplers and only Position/Color attributes. Flipbook previews therefore remain offline art-review assets; runtime animation requires an approved UV/sampler/material path.
 
 Therefore this document does not claim that existing PNG previews are runtime-consumable. No Java or GLSL changes are proposed in the 3D Art branch.
 

@@ -123,3 +123,17 @@ These are offline flipbook previews, not runtime assets. The current Central
 Development shader has no samplers or UV attributes, so Minecraft cannot consume
 these sequences yet. Keep generated files out of `src/main/resources` until
 Central Development approves and implements the texture contract.
+
+## Flipbook temporal regression analysis
+
+After generating animated previews, run:
+```bash
+python tools/procedural-assets/analyze_vfx_flipbooks.py
+python tools/procedural-assets/test_vfx_flipbooks.py
+```
+
+The analyzer checks frame dimensions, numbering, grayscale integrity, adjacent
+frame deltas, unusually large temporal transitions, and the last-to-first loop
+seam. It reports PASS/WARN/FAIL. These numeric checks do not replace playback
+review: they cannot reliably identify perceptual flicker, unnatural motion,
+silhouette quality, or visual defects in Minecraft.
