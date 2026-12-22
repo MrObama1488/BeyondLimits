@@ -17,22 +17,43 @@ import org.joml.Vector3f;
  */
 public final class VfxClientParticleRenderer {
     private static int remainingParticleBudget;
+    private static double smoothedFrameTimeNs;
+    private static double adaptiveBudgetScale = 1.0D;
 
     /**
      * Starts one client-tick emission budget shared by every active scene and phase.
-     * This prevents overlapping showcases from multiplying particle submissions without bound.
+     * A smoothed render-time signal gently reduces particle submissions during frame
+     * pressure and restores them gradually after performance recovers.
      */
-    public static void beginFrame(VfxQuality quality) {
+    public static void beginFrame(VfxQuality quality, long frameTimeNs) {
         if (quality == null) {
             remainingParticleBudget = 0;
             return;
         }
-        remainingParticleBudget = switch (quality) {
+
+        if (frameTimeNs > 0L) {
+            smoothedFrameTimeNs = smoothedFrameTimeNs == 0.0D
+                    ? frameTimeNs
+                    : smoothedFrameTimeNs * 0.88D + frameTimeNs * 0.12D;
+
+            // Target a stable 60 FPS baseline. Degrade faster than we recover to
+            // avoid oscillation when particle-heavy scenes approach the frame limit.
+            if (smoothedFrameTimeNs > 22_000_000.0D) {
+                adaptiveBudgetScale -= 0.06D;
+            } else if (smoothedFrameTimeNs < 15_500_000.0D) {
+                adaptiveBudgetScale += 0.015D;
+            }
+            adaptiveBudgetScale = Math.max(0.35D, Math.min(1.0D, adaptiveBudgetScale));
+        }
+
+        int qualityBudget = switch (quality) {
             case LOW -> 180;
             case MEDIUM -> 420;
             case HIGH -> 850;
             case ULTRA -> 1400;
         };
+        remainingParticleBudget = Math.max(48,
+                (int) Math.round(qualityBudget * adaptiveBudgetScale));
     }
 
     private static void spawn(Level level, ParticleOptions particle,
