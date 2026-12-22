@@ -5,8 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -14,7 +15,7 @@ import java.util.WeakHashMap;
  * transfers from explicitly output-enabled nodes to input-enabled nodes.
  */
 public final class EnergyTransferService {
-    private static final Map<ServerLevel, Map<Long, Long>> LAST_TRANSFER_TICK = new WeakHashMap<>();
+    private static final Map<ServerLevel, TransferTickState> TRANSFER_TICKS = new WeakHashMap<>();
 
     private EnergyTransferService() {
     }
@@ -66,12 +67,16 @@ public final class EnergyTransferService {
      */
     private static synchronized boolean claimSourceTick(ServerLevel level, long packedPos) {
         long gameTime = level.getGameTime();
-        Map<Long, Long> bySource = LAST_TRANSFER_TICK.computeIfAbsent(level, ignored -> new HashMap<>());
-        bySource.entrySet().removeIf(entry -> entry.getValue() != gameTime);
-        if (bySource.containsKey(packedPos)) {
-            return false;
+        TransferTickState state = TRANSFER_TICKS.computeIfAbsent(level, ignored -> new TransferTickState());
+        if (state.gameTime != gameTime) {
+            state.gameTime = gameTime;
+            state.transferredSources.clear();
         }
-        bySource.put(packedPos, gameTime);
-        return true;
+        return state.transferredSources.add(packedPos);
+    }
+
+    private static final class TransferTickState {
+        private long gameTime = Long.MIN_VALUE;
+        private final Set<Long> transferredSources = new HashSet<>();
     }
 }
