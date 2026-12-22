@@ -3,7 +3,7 @@ package dev.beyondlimits.vfx.client;
 import dev.beyondlimits.BeyondLimits;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
