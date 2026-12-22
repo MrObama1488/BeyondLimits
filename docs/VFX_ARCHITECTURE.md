@@ -31,9 +31,9 @@ VfxQuality provides LOW, MEDIUM, HIGH and ULTRA visual budgets. The client may r
 1. Introduce pure timeline and quality primitives.
 2. Add a scene definition and client-side scene runner.
 3. Add a compact server-to-client scene-start packet and audience tracking.
-4. Migrate the current showcase to the new timeline without changing its console UI.
-5. Add custom particle rendering, camera feedback and optional post-processing.
-6. Profile packet volume, client frame time and server tick time.
+4. Migrate the current showcase to the new timeline without changing its console UI. (Completed for particle playback.)
+5. Add camera feedback, cosmetic light contributions and optional post-processing.
+6. Profile packet volume, client frame time and server tick time in client and dedicated-server runs.
 
 ## Constraints
 - Do not register client renderers from common code.
@@ -49,8 +49,11 @@ VfxQuality provides LOW, MEDIUM, HIGH and ULTRA visual budgets. The client may r
 The current transport adapter uses NeoForge 1.21.1 custom play payloads:
 - `VfxSceneStartPayload` carries scene ID, dimension ID, origin, deterministic seed and server start tick.
 - `VfxNetwork` registers it with `RegisterPayloadHandlersEvent` using `playToClient`.
-- Server dispatch targets a selected player and rejects cross-dimension delivery.
+- Server dispatch targets players within the showcase audience radius and rejects cross-dimension delivery.
 - The client-only bridge is reached only after checking the physical distribution; the common network class does not import Minecraft client classes.
 - The packet is one compact scene-start message. Particle positions and per-frame updates remain client-simulated.
+- The Effect Console now emits one scene-start event using one of three profile-specific scene IDs; the old per-tick server particle emitter has been removed.
+- Client setup registers all three timelines. A client tick adapter advances active scenes, and a deterministic particle layer renders the `charge`, `pulse`, `spiral` and `crown` phases locally.
+- LOW–ULTRA quality presets cap concurrent phase layers and particle density; profile selection also scales the scene's visual radius and density.
 
-The client runtime now registers a built-in `showcase` timeline during client setup. A client tick adapter advances active scenes, and a deterministic particle layer renders the `charge`, `pulse`, `spiral` and `crown` phases locally. LOW–ULTRA quality presets also cap concurrent phase layers and particle density. The scene-start transport is ready, but the existing Effect Console has not yet been switched to emit the new `showcase` event; until that migration is completed, the new renderer remains dormant and the legacy showcase remains in use.
+Camera shake, dynamic light contributions, post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is a first integrated pass, not the final cinematic quality target.
