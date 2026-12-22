@@ -99,6 +99,37 @@ public final class GameplayControllerGameTests {
     }
 
     @GameTest(template = "empty", templateNamespace = "minecraft")
+    public static void unsupportedFutureSchemaFallsBackSafely(GameTestHelper helper) {
+        EffectConsoleBlockEntity controller = placeController(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos min = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos max = helper.absolutePos(new BlockPos(3, 3, 3));
+        helper.assertTrue(controller.bindValidatedStructure(
+                level, min, max, GeometryProfile.RAISED_FLOOR_CUBOID,
+                Map.of("beyondlimits:effect_console", 1)
+        ), "Initial structure binding must succeed");
+
+        CompoundTag futureTag = controller.saveWithFullMetadata(level.registryAccess());
+        futureTag.putInt("DataVersion", 999);
+        futureTag.putInt("StoredEnergy", Integer.MAX_VALUE);
+
+        EffectConsoleBlockEntity restored = new EffectConsoleBlockEntity(
+                controller.getBlockPos(), controller.getBlockState()
+        );
+        restored.loadWithComponents(futureTag, level.registryAccess());
+
+        helper.assertValueEqual(restored.getMachineState(), MachineState.IDLE,
+                "Unknown future schema must not be interpreted as a known state");
+        helper.assertValueEqual(restored.getStoredEnergy(), 0,
+                "Unknown future schema must not import untrusted energy values");
+        helper.assertValueEqual(restored.getEnergyCapacity(), 100_000,
+                "Unknown future schema must use safe capacity defaults");
+        helper.assertTrue(!restored.isStructureValidated(),
+                "Unknown future schema must not retain an unverified structure binding");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "minecraft")
     public static void eventHistoryRemainsBounded(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         for (int i = 0; i < 10; i++) {
