@@ -21,5 +21,6 @@
   "message.beyondlimits.profile.subtle": "Selected profile: Subtle",
   "message.beyondlimits.profile.standard": "Selected profile: Standard",
   "message.beyondlimits.profile.cinematic": "Selected profile: Cinematic",
-  "message.beyondlimits.preview_started": "Visual effects preview started"
+  "message.beyondlimits.preview_started": "Visual effects preview started",
+  "structure.beyondlimits.report": "Structure recognized! Dimensions: %s × %s × %s. Interior volume: %s blocks. Casing blocks: %s."
 }
