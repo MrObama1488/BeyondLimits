@@ -30,6 +30,8 @@ public final class VfxClientParticleRenderer {
     public static void render(Minecraft minecraft, VfxClientSceneRunner.SceneFrame frame) {
         if (minecraft == null || minecraft.level == null || frame == null) return;
         Level level = minecraft.level;
+        if (!level.dimension().location().toString().equals(frame.dimensionId())) return;
+        if (minecraft.player == null || minecraft.player.distanceToSqr(frame.x(), frame.y(), frame.z()) > 96.0D * 96.0D) return;
         VfxQuality quality = frame.quality();
         double profileScale = frame.sceneId().endsWith("_2") ? 1.35D
                 : frame.sceneId().endsWith("_0") ? 0.82D : 1.0D;
