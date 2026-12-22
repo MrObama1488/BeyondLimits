@@ -118,11 +118,25 @@ public final class StructureValidator {
                     }
 
                     if (casingRequired && !state.is(ModBlocks.REINFORCED_CASING.get())) {
+                        if (!requirements.rules().isEmpty() && !state.isAir()) {
+                            String issue = "unexpected:" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                            return StructureScanResult.failure(
+                                    "incompatible_component", width, height, depth, cursor,
+                                    java.util.List.of(issue)
+                            );
+                        }
                         return StructureScanResult.failure(
                                 "missing_casing", width, height, depth, cursor
                         );
                     }
                     if (!casingRequired && !state.isAir()) {
+                        if (!requirements.rules().isEmpty()) {
+                            String issue = "unexpected:" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                            return StructureScanResult.failure(
+                                    "incompatible_component", width, height, depth, cursor,
+                                    java.util.List.of(issue)
+                            );
+                        }
                         return StructureScanResult.failure(
                                 "interior_not_empty", width, height, depth, cursor
                         );
