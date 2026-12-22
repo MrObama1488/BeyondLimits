@@ -43,7 +43,7 @@ public final class EnergyTransferService {
             if (accepted < extracted) {
                 // In the single-threaded server tick this should only occur if
                 // another mutation intervened. Return the unaccepted remainder.
-                source.receiveMachineEnergy(extracted - accepted, false);
+                source.getEnergyBuffer().refund(extracted - accepted);
             }
             movedTotal += accepted;
             sourceEntity.setChanged();
