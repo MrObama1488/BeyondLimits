@@ -11,11 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Validates axis-aligned casing structures without loading terrain.
- *
- * The legacy scan entry point keeps its original hollow-cuboid behaviour.
- * Machine implementations can supply both a geometry profile and component
- * requirements while sharing the same bounded, chunk-safe traversal.
+ * Validates bounded axis-aligned casing structures without loading terrain.
+ * The legacy scan entry points retain their original hollow-cuboid behavior.
  */
 public final class StructureValidator {
     public static final int MIN_SIZE = 3;
@@ -99,11 +96,21 @@ public final class StructureValidator {
 
                     if (matchedRule != null) {
                         if (!matchedRule.allows(casingRequired)) {
+                            String issue = "misplaced:" + matchedRule.block().builtInRegistryHolder().key().location();
                             return StructureScanResult.failure(
-                                    "misplaced_component", width, height, depth, cursor
+                                    "misplaced_component", width, height, depth, cursor,
+                                    java.util.List.of(issue)
                             );
                         }
-                        foundComponents.merge(matchedRule.block(), 1, Integer::sum);
+                        int found = foundComponents.merge(matchedRule.block(), 1, Integer::sum);
+                        if (found > matchedRule.maximumCount()) {
+                            String issue = "too_many:" + matchedRule.block().builtInRegistryHolder().key().location()
+                                    + "|found=" + found + "|maximum=" + matchedRule.maximumCount();
+                            return StructureScanResult.failure(
+                                    "too_many_components", width, height, depth, cursor,
+                                    java.util.List.of(issue)
+                            );
+                        }
                         continue;
                     }
 
@@ -122,10 +129,19 @@ public final class StructureValidator {
         }
 
         if (!requirements.isSatisfiedBy(foundComponents)) {
-            return StructureScanResult.failure("missing_component", width, height, depth);
+            String reason = requirements.hasExceededMaximum(foundComponents)
+                    ? "too_many_components"
+                    : "missing_component";
+            return StructureScanResult.failure(
+                    reason, width, height, depth, null,
+                    requirements.describeIssues(foundComponents)
+            );
         }
 
         int interiorVolume = profile.interiorVolume(width, height, depth);
-        return StructureScanResult.success(width, height, depth, interiorVolume);
+        return StructureScanResult.success(
+                width, height, depth, interiorVolume,
+                requirements.componentCountsById(foundComponents)
+        );
     }
 }
