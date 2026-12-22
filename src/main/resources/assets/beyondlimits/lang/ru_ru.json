@@ -10,6 +10,12 @@
   "item.beyondlimits.surveyor": "Сканер корпуса",
   "structure.beyondlimits.search_limit": "Слишком большая группа блоков для сканирования",
   "structure.beyondlimits.blocks": "внутренних блоков",
+  "menu.beyondlimits.effect_console.title": "Настройки визуальных эффектов",
+  "menu.beyondlimits.effect_console.description": "Выберите визуальный профиль. Настройки сохраняются в мире.",
+  "menu.beyondlimits.effect_console.subtle": "Мягкий",
+  "menu.beyondlimits.effect_console.standard": "Стандартный",
+  "menu.beyondlimits.effect_console.cinematic": "Кинематографичный",
+  "menu.beyondlimits.effect_console.selected": "Текущий профиль: %s",
   "message.beyondlimits.profile.subtle": "Профиль эффектов: Мягкий",
   "message.beyondlimits.profile.standard": "Профиль эффектов: Стандартный",
   "message.beyondlimits.profile.cinematic": "Профиль эффектов: Кинематографичный"
