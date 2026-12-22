@@ -1,6 +1,7 @@
 package dev.beyondlimits.client;
 
 import dev.beyondlimits.registry.ModBlocks;
+import dev.beyondlimits.network.CameraShakePayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -10,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import org.joml.Vector3f;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -99,6 +101,10 @@ public final class VisualEffectShowcase {
         // Phase B — a bright core pulse and three expanding shockwave layers.
         if (age >= 13 && age <= 42) {
             if (age == 13) {
+                float shakeIntensity = scene.profile == 2 ? 1.25F : scene.profile == 1 ? 0.9F : 0.6F;
+                int shakeDuration = scene.profile == 2 ? 28 : scene.profile == 1 ? 23 : 18;
+                PacketDistributor.sendToPlayersNear(level, null, x, y, z, 56.0,
+                        new CameraShakePayload(shakeIntensity, shakeDuration));
                 emit(level, scene, ParticleTypes.FLASH, x, y + 0.55 * scale, z, 1, 0, 0, 0, 0);
                 burst(level, scene, WHITE, x, y + 0.55 * scale, z,
                         70 + scene.profile * 35, 0.32 * scale, 0.28 * scale,
