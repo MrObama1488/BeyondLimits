@@ -24,24 +24,32 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
         super(ModMenus.EFFECT_CONSOLE.get(), containerId);
         this.blockPos = blockPos.immutable();
         this.data = new SimpleContainerData(7);
-        if (inventory.player.level().getBlockState(blockPos).hasProperty(EffectConsoleBlock.PROFILE)) {
-            this.data.set(0, inventory.player.level().getBlockState(blockPos).getValue(EffectConsoleBlock.PROFILE));
-        } else {
-            this.data.set(0, 1);
-        }
 
-        if (inventory.player.level() instanceof ServerLevel serverLevel) {
-            String dimension = serverLevel.dimension().location().toString();
-            SavedStructureData.LastScan scan =
-                    SavedStructureData.get(serverLevel).getScanContaining(dimension, this.blockPos);
-            if (scan != null) {
-                data.set(1, 1);
-                data.set(2, scan.width());
-                data.set(3, scan.height());
-                data.set(4, scan.depth());
-                data.set(5, scan.interiorVolume());
-                data.set(6, scan.shellBlocks());
+        // Menu construction must not trigger a chunk load just to initialize its display data.
+        if (inventory.player.level().hasChunkAt(this.blockPos)) {
+            var state = inventory.player.level().getBlockState(this.blockPos);
+            if (state.hasProperty(EffectConsoleBlock.PROFILE)) {
+                this.data.set(0, state.getValue(EffectConsoleBlock.PROFILE));
+            } else {
+                this.data.set(0, 1);
             }
+
+            if (inventory.player.level() instanceof ServerLevel serverLevel) {
+                String dimension = serverLevel.dimension().location().toString();
+                SavedStructureData.LastScan scan =
+                        SavedStructureData.get(serverLevel).getScanContaining(dimension, this.blockPos);
+                if (scan != null) {
+                    data.set(1, 1);
+                    data.set(2, scan.width());
+                    data.set(3, scan.height());
+                    data.set(4, scan.depth());
+                    data.set(5, scan.interiorVolume());
+                    data.set(6, scan.shellBlocks());
+                }
+            }
+        } else {
+            // Safe defaults; stillValid() will reject interaction until the chunk is loaded.
+            this.data.set(0, 1);
         }
         addDataSlots(data);
     }
