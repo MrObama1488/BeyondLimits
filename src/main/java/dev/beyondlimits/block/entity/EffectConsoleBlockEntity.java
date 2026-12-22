@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,7 +28,7 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
     private static final int MAX_EVENT_HISTORY = 8;
     private static final int MAX_REASON_LENGTH = 128;
 
-    private final UUID machineId = UUID.randomUUID();
+    private UUID machineId = UUID.randomUUID();
     private MachineState machineState = MachineState.IDLE;
     private String lastStateReason = "machine.created";
 
@@ -139,11 +140,7 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
         // A missing UUID indicates an older or incomplete save. Keep the
         // constructor-generated identity rather than sharing a default UUID.
         if (tag.hasUUID("MachineId")) {
-            UUID loadedId = tag.getUUID("MachineId");
-            if (loadedId != null) {
-                // UUID is final by design; see identity field migration note below.
-                restoreMachineIdentity(loadedId);
-            }
+            machineId = tag.getUUID("MachineId");
         }
 
         machineState = MachineState.fromSerializedName(tag.getString("MachineState"));
@@ -158,8 +155,8 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
                 : null;
 
         recentEvents.clear();
-        if (tag.contains("RecentEvents", CompoundTag.TAG_LIST)) {
-            ListTag eventList = tag.getList("RecentEvents", CompoundTag.TAG_STRING);
+        if (tag.contains("RecentEvents", Tag.TAG_LIST)) {
+            ListTag eventList = tag.getList("RecentEvents", Tag.TAG_STRING);
             int start = Math.max(0, eventList.size() - MAX_EVENT_HISTORY);
             for (int i = start; i < eventList.size(); i++) {
                 String value = eventList.getString(i);
@@ -170,16 +167,6 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
         }
     }
 
-    /*
-     * BlockEntity identity is immutable during normal play. Loading uses this
-     * hook to retain the serialized UUID; the backing field is restored via
-     * the dedicated identity holder in the follow-up correction below.
-     */
-    private void restoreMachineIdentity(UUID loadedId) {
-        machineIdentityOverride = loadedId;
-    }
-
-    private UUID machineIdentityOverride;
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
