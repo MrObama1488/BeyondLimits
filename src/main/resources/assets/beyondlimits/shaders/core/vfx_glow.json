@@ -1,7 +1,7 @@
 {
   "vertex": "beyondlimits:core/vfx_glow",
   "fragment": "beyondlimits:core/vfx_glow",
-  " samplers": [],
+  "samplers": [],
   "attributes": [
     "Position",
     "Color"
