@@ -168,3 +168,25 @@ noise deformation and a periodic phase. This is an artistic 2D mask, not a physi
 simulation or a volumetric renderer. Outputs remain in
 `tools/procedural-assets/cloud-silhouette-preview/` until the approved runtime
 texture contract is implemented.
+
+
+## 2.5D layered parallax cloud previews
+
+Generate three independent atmospheric-cloud depth planes:
+```bash
+python tools/procedural-assets/generate_cloud_parallax.py --size 256 --frames 24 --fps 12
+python tools/procedural-assets/test_cloud_parallax.py
+```
+
+The generator writes separate background, midground, and foreground RGBA8
+flipbooks plus a manifest containing depth order, scale, density, parallax
+amplitude, channel semantics, frame hashes, and loop-seam metrics. Each layer
+uses neutral grayscale RGB density and independently declared alpha coverage.
+All planes share a deterministic periodic phase while using different drift
+harmonics and spatial scales. Render order is far-to-near.
+
+This is a 2.5D layered art preview, not a volumetric renderer or physical
+simulation. It remains outside runtime resources: the Central v1 contract
+defines a one-texture Sampler0 material input, but the translucent smoke/cloud
+render path, runtime material registration, resource reload, and in-game visual
+acceptance still require Central Development and QA validation.
