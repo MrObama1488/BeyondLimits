@@ -3,8 +3,8 @@ package dev.beyondlimits.vfx.core;
 /**
  * Transport-neutral description of a scene start.
  *
- * This is a protocol contract only; NeoForge payload registration/serialization belongs
- * in a dedicated networking adapter and must be wired after its exact 1.21.1 API is verified.
+ * NeoForge payload registration and serialization are implemented by the networking
+ * adapter, keeping this event independent from Minecraft transport classes.
  */
 public record VfxSceneStartEvent(
         String sceneId,
