@@ -6,8 +6,8 @@ Owner: 3D Art (asset semantics); Central Development (runtime API, GPU layout, s
 
 ## 1. Current compatibility boundary
 
-The audited Central Development HEAD at this revision is `d3cd0979e120e36434a7b99e1ee6e87e43772a07` (`Avoid per-vertex allocations in crown geometry`).
-The current renderer still uses `DefaultVertexFormat.POSITION_COLOR` and `NO_TEXTURE`; `vfx_glow.json` declares only Position/Color attributes and an empty sampler list. Recent Central Development work optimizes crown-geometry allocations, but does not add texture sampling or UV input.
+The audited Central Development HEAD at this revision is `651cbd02e4aa7fa381df25efd55d57a8abb6ecb0` (`Add coherent multi-scale turbulence to smoke and crown edges`).
+The latest Central Development change adds coherent multi-scale turbulence to procedural smoke and crown edges. This improves shape breakup but does not, by itself, establish texture sampling support. The renderer/shader contract must still be checked before runtime texture integration.
 
 Therefore this document does not claim that existing PNG previews are runtime-consumable. No Java or GLSL changes are proposed in the 3D Art branch.
 

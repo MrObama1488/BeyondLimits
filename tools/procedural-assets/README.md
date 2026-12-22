@@ -91,3 +91,16 @@ The tests validate RGBA8 PNG structure and chunk CRCs, grayscale channel consist
 opaque-alpha semantics for density/erosion/rim maps, deterministic output for a
 fixed seed, seed variation, and soft-map alpha coverage. Temporary outputs are
 created outside the repository runtime-resource tree.
+
+## Procedural mask quality analysis
+
+After generating previews, run:
+```bash
+python tools/procedural-assets/analyze_vfx_masks.py
+```
+
+The analyzer reports luminance mean/deviation, occupied tonal bins, alpha coverage,
+and mean neighboring-pixel delta. It rejects missing maps, near-uniform fields,
+insufficient tonal spread, and alpha semantics that contradict the map type.
+These numeric checks cannot judge cloud silhouette, naturalness, perceptual banding,
+temporal animation, or in-game appearance.
