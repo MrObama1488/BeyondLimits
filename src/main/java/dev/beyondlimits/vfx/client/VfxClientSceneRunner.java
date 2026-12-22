@@ -1,0 +1,101 @@
+package dev.beyondlimits.vfx.client;
+
+import dev.beyondlimits.vfx.config.VfxQuality;
+import dev.beyondlimits.vfx.core.VfxSceneDefinition;
+import dev.beyondlimits.vfx.core.VfxSceneInstance;
+import dev.beyondlimits.vfx.core.VfxSceneManager;
+import dev.beyondlimits.vfx.core.VfxSceneRegistry;
+import dev.beyondlimits.vfx.core.VfxTimeline;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Client-side scene playback coordinator.
+ *
+ * This class intentionally has no Minecraft rendering imports: a NeoForge client event
+ * adapter can feed it game time and translate frames into particles, light and camera work.
+ */
+public final class VfxClientSceneRunner {
+    private final VfxSceneRegistry registry;
+    private final VfxSceneManager scenes;
+    private VfxQuality quality;
+
+    public VfxClientSceneRunner(VfxSceneRegistry registry, int maxActiveScenes, VfxQuality quality) {
+        if (registry == null) throw new IllegalArgumentException("Scene registry must not be null");
+        if (quality == null) throw new IllegalArgumentException("VFX quality must not be null");
+        this.registry = registry;
+        this.scenes = new VfxSceneManager(maxActiveScenes);
+        this.quality = quality;
+    }
+
+    /** Starts a registered scene; unknown ids and exhausted budgets are reported as empty. */
+    public synchronized Optional<Long> play(String sceneId, long seed, long clientGameTime) {
+        Optional<VfxSceneDefinition> definition = registry.find(sceneId);
+        if (definition.isEmpty()) return Optional.empty();
+        return scenes.start(definition.get(), seed, clientGameTime);
+    }
+
+    public synchronized boolean stop(long handle) {
+        return scenes.stop(handle);
+    }
+
+    /** Quality changes are local and never alter server-side scene timing. */
+    public synchronized void setQuality(VfxQuality quality) {
+        if (quality == null) throw new IllegalArgumentException("VFX quality must not be null");
+        this.quality = quality;
+    }
+
+    public synchronized VfxQuality quality() {
+        return quality;
+    }
+
+    /**
+     * Advances playback and produces immutable render-neutral frames.
+     * The renderer owns interpretation of phase ids and applies quality budgets.
+     */
+    public synchronized List<SceneFrame> collectFrames(long clientGameTime) {
+        scenes.tick(clientGameTime);
+        List<SceneFrame> frames = new ArrayList<>();
+        for (VfxSceneManager.ActiveScene active : scenes.snapshot(clientGameTime)) {
+            VfxSceneInstance instance = active.instance();
+            for (VfxTimeline.ActivePhase phase : instance.definition().timeline()
+                    .activeAt(active.elapsedTicks())) {
+                long phaseSeed = mixSeed(instance.seed(), phase.phase().id().hashCode());
+                frames.add(new SceneFrame(
+                        active.handle(),
+                        instance.definition().id(),
+                        phase.phase().id(),
+                        phase.progress(),
+                        active.elapsedTicks(),
+                        phaseSeed,
+                        quality));
+            }
+        }
+        return List.copyOf(frames);
+    }
+
+    public synchronized int activeSceneCount() {
+        return scenes.activeCount();
+    }
+
+    private static long mixSeed(long seed, int salt) {
+        long value = seed ^ (salt * 0x9E3779B97F4A7C15L);
+        value ^= value >>> 30;
+        value *= 0xBF58476D1CE4E5B9L;
+        value ^= value >>> 27;
+        value *= 0x94D049BB133111EBL;
+        return value ^ (value >>> 31);
+    }
+
+    /** A stable, immutable description of one active phase for the render adapter. */
+    public record SceneFrame(
+            long handle,
+            String sceneId,
+            String phaseId,
+            float progress,
+            int elapsedTicks,
+            long deterministicSeed,
+            VfxQuality quality) {}
+}
