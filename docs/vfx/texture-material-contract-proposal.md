@@ -6,8 +6,8 @@ Owner: 3D Art (asset semantics); Central Development (runtime API, GPU layout, s
 
 ## 1. Current compatibility boundary
 
-The audited Central Development HEAD at this revision is `651cbd02e4aa7fa381df25efd55d57a8abb6ecb0` (`Add coherent multi-scale turbulence to smoke and crown edges`).
-The latest Central Development change adds coherent multi-scale turbulence to procedural smoke and crown edges. This improves shape breakup but does not, by itself, establish texture sampling support. The renderer/shader contract must still be checked before runtime texture integration.
+The audited Central Development HEAD at this revision is `ced633e7a0b6be803b88180311f4717785098e97` (`Synchronize crown geometry with smoke plume timeline`).
+The latest Central Development change synchronizes crown geometry with the smoke-plume timeline. The current glow shader still has no samplers and accepts only Position and Color attributes. Flipbook previews therefore remain offline art-review assets; runtime animation requires an approved UV/sampler/material path.
 
 Therefore this document does not claim that existing PNG previews are runtime-consumable. No Java or GLSL changes are proposed in the 3D Art branch.
 

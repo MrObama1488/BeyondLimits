@@ -104,3 +104,22 @@ and mean neighboring-pixel delta. It rejects missing maps, near-uniform fields,
 insufficient tonal spread, and alpha semantics that contradict the map type.
 These numeric checks cannot judge cloud silhouette, naturalness, perceptual banding,
 temporal animation, or in-game appearance.
+
+## Animated VFX flipbook previews
+
+Generate cyclic preview sequences for smoke density, cloud density and the energy rim:
+
+```bash
+python tools/procedural-assets/generate_vfx_flipbooks.py --size 256 --frames 24 --fps 12
+```
+
+The tool writes numbered RGBA8 PNG frames and a `manifest.json` into
+`tools/procedural-assets/animated-preview/` by default. Cloud and smoke use
+coherent periodic UV advection rather than per-frame random reseeding; the energy
+rim uses a restrained cyclic intensity pulse. The manifest includes a numeric
+last-to-first frame delta for review.
+
+These are offline flipbook previews, not runtime assets. The current Central
+Development shader has no samplers or UV attributes, so Minecraft cannot consume
+these sequences yet. Keep generated files out of `src/main/resources` until
+Central Development approves and implements the texture contract.
