@@ -5,13 +5,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
  * Validates axis-aligned casing structures without loading terrain.
  *
  * The legacy scan entry point keeps its original hollow-cuboid behaviour.
- * Callers that own a machine or configuration can select another profile.
+ * Machine implementations can supply both a geometry profile and component
+ * requirements while sharing the same bounded, chunk-safe traversal.
  */
 public final class StructureValidator {
     public static final int MIN_SIZE = 3;
@@ -30,10 +33,21 @@ public final class StructureValidator {
             BlockPos secondCorner,
             GeometryProfile profile
     ) {
+        return scan(level, firstCorner, secondCorner, profile, StructureRequirements.none());
+    }
+
+    public static StructureScanResult scan(
+            Level level,
+            BlockPos firstCorner,
+            BlockPos secondCorner,
+            GeometryProfile profile,
+            StructureRequirements requirements
+    ) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(firstCorner, "firstCorner");
         Objects.requireNonNull(secondCorner, "secondCorner");
         Objects.requireNonNull(profile, "profile");
+        Objects.requireNonNull(requirements, "requirements");
 
         int minX = Math.min(firstCorner.getX(), secondCorner.getX());
         int minY = Math.min(firstCorner.getY(), secondCorner.getY());
@@ -64,6 +78,7 @@ public final class StructureValidator {
             );
         }
 
+        Map<net.minecraft.world.level.block.Block, Integer> foundComponents = new HashMap<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
@@ -76,11 +91,26 @@ public final class StructureValidator {
                         );
                     }
 
+                    BlockState state = level.getBlockState(cursor);
+                    boolean isRequiredComponent = false;
+                    for (Map.Entry<net.minecraft.world.level.block.Block, Integer> requirement
+                            : requirements.requiredComponents().entrySet()) {
+                        if (state.is(requirement.getKey())) {
+                            foundComponents.merge(requirement.getKey(), 1, Integer::sum);
+                            isRequiredComponent = true;
+                            break;
+                        }
+                    }
+
+                    // Required machine components may occupy shell or interior positions.
+                    if (isRequiredComponent) {
+                        continue;
+                    }
+
                     boolean boundary = x == minX || x == maxX
                             || y == minY || y == maxY
                             || z == minZ || z == maxZ;
                     boolean casingRequired = profile.requiresCasing(boundary);
-                    BlockState state = level.getBlockState(cursor);
 
                     if (casingRequired && !state.is(ModBlocks.REINFORCED_CASING.get())) {
                         return StructureScanResult.failure(
@@ -94,6 +124,10 @@ public final class StructureValidator {
                     }
                 }
             }
+        }
+
+        if (!requirements.isSatisfiedBy(foundComponents)) {
+            return StructureScanResult.failure("missing_component", width, height, depth);
         }
 
         int interiorVolume = profile.interiorVolume(width, height, depth);
