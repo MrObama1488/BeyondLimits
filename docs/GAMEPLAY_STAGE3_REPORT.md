@@ -49,4 +49,4 @@ The standard layout currently uses the existing registered block. The validator 
 
 ## Build status
 
-The previous implementation snapshot passed Gradle build #3. A fresh Java 21 / Gradle 8.10.2 build is required for the latest Stage 3 changes before this stage can be accepted.
+The latest Stage 3 snapshot at commit `c84f605ae75d7b4bac1d616c946d608ba0d04799` passed [GitHub Actions build #23](https://github.com/MrObama1488/BeyondLimits/actions/runs/51184176656). `gradle build --no-daemon` completed successfully and the mod JAR artifact was uploaded. This confirms compilation and packaging; in-game construction, save/reload and multiplayer behavior still require runtime QA.
