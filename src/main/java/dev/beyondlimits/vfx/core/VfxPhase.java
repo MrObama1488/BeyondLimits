@@ -6,6 +6,7 @@ public record VfxPhase(String id, int startTick, int durationTicks) {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("Phase id must not be blank");
         if (startTick < 0) throw new IllegalArgumentException("Phase start tick must not be negative");
         if (durationTicks <= 0) throw new IllegalArgumentException("Phase duration must be positive");
+        Math.addExact(startTick, durationTicks); // Reject intervals that cannot be represented safely.
     }
 
     public int endTickExclusive() { return startTick + durationTicks; }
