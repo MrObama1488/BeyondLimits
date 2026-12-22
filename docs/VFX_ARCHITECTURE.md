@@ -59,3 +59,38 @@ The current transport adapter uses NeoForge 1.21.1 custom play payloads:
 - Scene playback is cleared when the client world changes; distant particle layers and dimension mismatches are culled.
 
 Cosmetic light contributions, optional post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is an integrated particle-based pass, not the final cinematic quality target.
+
+## Automated asset pipeline (Blender-free)
+
+Blender is not a required tool, build dependency, or user-facing step for Beyond Limits. The project must remain buildable and integratable without Blender being installed. Users are not expected to create, edit, export, or manually convert models.
+
+Preferred production paths:
+- Java 21 procedural geometry for runtime-generated shapes, animation, and deterministic scene structures.
+- The approved VFX renderer and GLSL materials for GPU-side visual layers. Renderer ownership and shared rendering contracts remain with Central Development; VFX must consume the approved contract rather than introduce a second renderer or parallel shader lifecycle.
+- PNG textures and procedural texture generation for masks, noise, and material inputs.
+- Minecraft JSON models for simple block/item assets and resource definitions.
+- Tripo-generated models as optional supplementary assets. Tripo is not a mandatory build dependency, and generated assets must be validated and converted automatically by the project pipeline before being committed or packaged.
+
+Asset integration should be reproducible and automated: validate source format, normalize supported geometry/material data, place resources in canonical mod resource paths, and verify that the result loads in the target Minecraft/NeoForge version. If an asset cannot be processed automatically, it must not become a required manual step for the user or a hard build dependency. Prefer a procedural Java/GLSL replacement or defer the optional asset.
+
+## Renderer implementation status and ownership
+
+The current client implementation contains two complementary paths:
+- `VfxClientParticleRenderer` provides the bounded cosmetic particle fallback and remains responsible for small-scale detail.
+- `VfxGpuGeometryRenderer` submits direct line and additive surface geometry for selected scene phases. `VfxShaderRegistry` owns registration of the current glow shader.
+
+This is an initial direct-geometry pass, not a volumetric renderer. The current filled geometry is limited to selected shells/ribbons; smoke columns, fire shells, and mushroom-cap mass are still primarily represented by particle layers. Do not describe these as volumetric or photorealistic until a true volume/mesh representation is implemented and visually validated in Minecraft.
+
+Central Development owns shared renderer architecture, render-stage integration policy, shader lifecycle contracts, and any future GPU material/geometry API. VFX owns phase composition, temporal envelopes, procedural shape definitions, and effect-specific parameters within that approved contract. Changes to shared render infrastructure require coordination before implementation.
+
+## Quality and validation gates
+
+LOW, MEDIUM, HIGH, and ULTRA must scale optional detail and geometry complexity while preserving the primary effect silhouette. Adaptive particle submission budgeting is implemented; geometry complexity and shader cost still require explicit profiling and quality-tier controls as those systems expand.
+
+Track validation separately:
+1. Implemented in source.
+2. Successfully built by CI.
+3. Client and dedicated-server startup verified.
+4. Effect visually inspected in Minecraft at each quality tier and accepted.
+
+A successful build does not imply runtime compatibility or visual acceptance. No effect is considered visually complete solely because its Java sources compile.
