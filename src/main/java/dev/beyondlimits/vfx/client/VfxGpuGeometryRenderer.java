@@ -1,9 +1,12 @@
 package dev.beyondlimits.vfx.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.beyondlimits.BeyondLimits;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
@@ -15,16 +18,32 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.List;
 
 /**
- * First direct-geometry VFX pass.
+ * Direct-geometry VFX pass.
  *
- * Unlike the particle renderer, this submits world-space line geometry through the
- * level renderer's GPU buffer path. It is intentionally additive to the particle
- * layers: particles provide turbulent detail while these stable meshes provide
- * crisp silhouettes and sub-tick continuity.
+ * Stable GPU line geometry complements the turbulent particle layers. When the
+ * custom shader has loaded, geometry is drawn with additive blending; vanilla
+ * lines remain a safe fallback during startup or resource reload.
  */
 @EventBusSubscriber(modid = BeyondLimits.MOD_ID, value = Dist.CLIENT)
 public final class VfxGpuGeometryRenderer {
     private static final int SEGMENTS = 64;
+    private static final RenderType GLOW_LINES = RenderType.create(
+            "beyondlimits:vfx_glow_lines",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.LINES,
+            256,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(VfxShaderRegistry::glowShader))
+                    .setTextureState(RenderStateShard.NO_TEXTURE)
+                    .setTransparencyState(RenderStateShard.ADDITIVE_TRANSPARENCY)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setLineState(RenderStateShard.DEFAULT_LINE)
+                    .createCompositeState(false)
+    );
     private static volatile List<VfxClientSceneRunner.SceneFrame> frames = List.of();
 
     private VfxGpuGeometryRenderer() {}
@@ -52,7 +71,9 @@ public final class VfxGpuGeometryRenderer {
         poseStack.translate(-camera.x, -camera.y, -camera.z);
 
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        RenderType renderType = VfxShaderRegistry.glowShader() == null
+                ? RenderType.lines() : GLOW_LINES;
+        VertexConsumer lines = buffers.getBuffer(renderType);
         PoseStack.Pose pose = poseStack.last();
 
         for (VfxClientSceneRunner.SceneFrame frame : snapshot) {
@@ -61,7 +82,7 @@ public final class VfxGpuGeometryRenderer {
             renderFrame(lines, pose, frame);
         }
 
-        buffers.endBatch(RenderType.lines());
+        buffers.endBatch(renderType);
         poseStack.popPose();
     }
 
