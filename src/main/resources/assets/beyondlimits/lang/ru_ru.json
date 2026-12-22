@@ -30,5 +30,6 @@
   "structure.beyondlimits.report": "Конструкция распознана! Габариты: %s × %s × %s. Внутренний объём: %s блоков. Блоков оболочки: %s.",
   "structure.beyondlimits.unloaded_chunk": "Необходимый чанк не загружен. Загрузите окружающую область и повторите сканирование.",
   "structure.beyondlimits.outside_world": "Конструкция выходит за пределы допустимой высоты мира.",
-  "structure.beyondlimits.problem_position": "Проблемные координаты: %s, %s, %s."
+  "structure.beyondlimits.problem_position": "Проблемные координаты: %s, %s, %s.",
+  "structure.beyondlimits.missing_component": "Не хватает обязательного компонента установки"
 }
