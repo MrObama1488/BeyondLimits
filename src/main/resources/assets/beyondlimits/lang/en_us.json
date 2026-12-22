@@ -5,5 +5,8 @@
   "structure.beyondlimits.too_small": "Structure is too small",
   "structure.beyondlimits.too_large": "Structure is too large",
   "structure.beyondlimits.missing_casing": "Reinforced casing is missing",
-  "structure.beyondlimits.interior_not_empty": "The inside of the structure must be empty"
+  "structure.beyondlimits.interior_not_empty": "The inside of the structure must be empty",
+  "item.beyondlimits.surveyor": "Casing Surveyor",
+  "structure.beyondlimits.search_limit": "The connected block group is too large to scan",
+  "structure.beyondlimits.blocks": "interior blocks"
 }
