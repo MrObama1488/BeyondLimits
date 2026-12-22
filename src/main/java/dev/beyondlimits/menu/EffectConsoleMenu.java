@@ -61,15 +61,18 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
         var state = player.level().getBlockState(blockPos);
         if (!state.is(ModBlocks.EFFECT_CONSOLE.get())) return false;
 
+        if (!state.hasProperty(EffectConsoleBlock.PROFILE)) return false;
+        int authoritativeProfile = state.getValue(EffectConsoleBlock.PROFILE);
+        data.set(0, authoritativeProfile);
+
         if (buttonId == 3) {
             if (!(player.level() instanceof ServerLevel serverLevel)) return false;
             VfxGameplayTrigger.StartResult result = VfxGameplayTrigger.startConsoleShowcase(
-                    serverLevel, blockPos, getProfile());
+                    serverLevel, blockPos, authoritativeProfile);
             player.displayClientMessage(Component.translatable(result.translationKey()), true);
             return result.started();
         }
 
-        if (!state.hasProperty(EffectConsoleBlock.PROFILE)) return false;
         player.level().setBlock(blockPos, state.setValue(EffectConsoleBlock.PROFILE, buttonId), 3);
         data.set(0, buttonId);
         String[] keys = {"subtle", "standard", "cinematic"};
