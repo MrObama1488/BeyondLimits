@@ -18,6 +18,13 @@ public final class ModItems {
                             new Item.Properties()
                     ));
 
+    public static final DeferredItem<BlockItem> EFFECT_CONSOLE =
+            ITEMS.register("effect_console",
+                    () -> new BlockItem(
+                            ModBlocks.EFFECT_CONSOLE.get(),
+                            new Item.Properties()
+                    ));
+
     public static final DeferredItem<SurveyorItem> SURVEYOR =
             ITEMS.register("surveyor",
                     () -> new SurveyorItem(new Item.Properties().stacksTo(1)));
