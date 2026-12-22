@@ -63,13 +63,10 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
 
         if (buttonId == 3) {
             if (!(player.level() instanceof ServerLevel serverLevel)) return false;
-            boolean started = VfxGameplayTrigger.startConsoleShowcase(
+            VfxGameplayTrigger.StartResult result = VfxGameplayTrigger.startConsoleShowcase(
                     serverLevel, blockPos, getProfile());
-            player.displayClientMessage(Component.translatable(
-                    started ? "message.beyondlimits.preview_started"
-                            : "message.beyondlimits.preview_failed"
-            ), true);
-            return started;
+            player.displayClientMessage(Component.translatable(result.translationKey()), true);
+            return result.started();
         }
 
         if (!state.hasProperty(EffectConsoleBlock.PROFILE)) return false;
