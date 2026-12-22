@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.DistExecutor;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -45,11 +45,11 @@ public record CameraShakePayload(float intensity, int durationTicks) implements 
 
         @SubscribeEvent
         public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-            event.registrar("1").playToClient(TYPE, STREAM_CODEC,
-                    (payload, context) -> DistExecutor.unsafeRunWhenOn(
-                            Dist.CLIENT,
-                            () -> () -> ClientCameraEffects.trigger(payload.intensity(), payload.durationTicks())
-                    ));
+            event.registrar("1").playToClient(TYPE, STREAM_CODEC, (payload, context) -> {
+                if (FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientCameraEffects.trigger(payload.intensity(), payload.durationTicks());
+                }
+            });
         }
     }
 }
