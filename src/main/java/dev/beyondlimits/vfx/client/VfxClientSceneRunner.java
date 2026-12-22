@@ -64,24 +64,34 @@ public final class VfxClientSceneRunner {
         return quality;
     }
 
-    /**
-     * Advances playback and produces immutable render-neutral frames.
-     * The renderer owns interpretation of phase ids and applies quality budgets.
-     */
+    /** Exact-tick convenience overload for simulation and tests. */
     public synchronized List<SceneFrame> collectFrames(long clientGameTime) {
+        return collectFrames(clientGameTime, 0.0F);
+    }
+
+    /**
+     * Advances playback and samples active phases at a fractional render time.
+     * partialTick is clamped to [0, 1], allowing smooth interpolation without changing
+     * authoritative scene time or mutating the underlying timeline.
+     */
+    public synchronized List<SceneFrame> collectFrames(long clientGameTime, float partialTick) {
         scenes.tick(clientGameTime);
+        float interpolation = Float.isFinite(partialTick)
+                ? Math.max(0.0F, Math.min(1.0F, partialTick))
+                : 0.0F;
         List<SceneFrame> frames = new ArrayList<>();
         for (VfxSceneManager.ActiveScene active : scenes.snapshot(clientGameTime)) {
             VfxSceneInstance instance = active.instance();
+            float fractionalElapsed = active.elapsedTicks() + interpolation;
             for (VfxTimeline.ActivePhase phase : instance.definition().timeline()
-                    .activeAt(active.elapsedTicks())) {
+                    .activeAt(fractionalElapsed)) {
                 long phaseSeed = mixSeed(instance.seed(), phase.phase().id().hashCode());
                 frames.add(new SceneFrame(
                         active.handle(),
                         instance.definition().id(),
                         phase.phase().id(),
                         phase.progress(),
-                        active.elapsedTicks(),
+                        fractionalElapsed,
                         phaseSeed,
                         quality));
             }
@@ -108,7 +118,7 @@ public final class VfxClientSceneRunner {
             String sceneId,
             String phaseId,
             float progress,
-            int elapsedTicks,
+            float elapsedTicks,
             long deterministicSeed,
             VfxQuality quality) {}
 }
