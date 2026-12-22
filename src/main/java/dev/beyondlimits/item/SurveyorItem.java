@@ -6,6 +6,7 @@ import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.structure.SavedStructureData;
 import dev.beyondlimits.structure.GeometryProfile;
 import dev.beyondlimits.structure.StructureScanResult;
+import dev.beyondlimits.structure.StructureRequirements;
 import dev.beyondlimits.structure.StructureValidator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -114,7 +115,7 @@ public final class SurveyorItem extends Item {
                 : GeometryProfile.HOLLOW_CUBOID;
         var requirements = machineMode
                 ? layout.requirements()
-                : dev.beyondlimits.structure.StructureRequirements.none();
+                : StructureRequirements.none();
         if (machineMode) {
             player.sendSystemMessage(Component.translatable("structure.beyondlimits.machine_scan_hint"));
         }
