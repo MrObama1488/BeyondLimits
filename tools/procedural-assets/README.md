@@ -46,3 +46,16 @@ supports them; it must not create a parallel runtime renderer.
 A resource is not complete merely because its source file exists or JSON compiles.
 Require static validation, build/integration validation, and in-game visual review.
 Report each gate separately.
+
+## Resource validation
+
+Run the repository validator from any working directory:
+
+\`\`\`bash
+python tools/procedural-assets/validate_resources.py
+\`\`\`
+
+The standard-library-only validator checks model/blockstate JSON, in-namespace
+model and texture references, parent models, element bounds, face UV values,
+PNG headers, dimensions, and IHDR CRC. It does not replace Minecraft client
+loading or in-game visual acceptance.
