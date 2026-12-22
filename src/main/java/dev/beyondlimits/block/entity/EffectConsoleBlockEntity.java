@@ -335,6 +335,29 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
 
+        int savedVersion = tag.contains("DataVersion") ? tag.getInt("DataVersion") : 0;
+        if (savedVersion > DATA_VERSION) {
+            // Never interpret fields written by a schema this version does not
+            // understand. Preserve the constructor-generated identity and reset
+            // gameplay state to safe defaults.
+            machineState = MachineState.IDLE;
+            lastStateReason = "machine.schema_future";
+            energyBuffer.loadStored(0);
+            chargeProgress = 0;
+            operationProgress = 0;
+            cooldownUntilGameTime = 0L;
+            lastCommittedEventId = null;
+            recentEvents.clear();
+            structureValidated = false;
+            structureDimension = "";
+            structureMin = 0L;
+            structureMax = 0L;
+            structureProfile = GeometryProfile.HOLLOW_CUBOID.name();
+            structureValidatedAt = 0L;
+            installedComponents.clear();
+            return;
+        }
+
         // A missing UUID indicates an older or incomplete save. Keep the
         // constructor-generated identity rather than sharing a default UUID.
         if (tag.hasUUID("MachineId")) {
