@@ -68,6 +68,12 @@ public final class StructureRequirements {
         return new StructureRequirements(new StructureComponentRule(block, minimumCount, placement));
     }
 
+    /** Creates a combined layout from several independently placed components. */
+    public static StructureRequirements ofRules(StructureComponentRule... componentRules) {
+        Objects.requireNonNull(componentRules, "componentRules");
+        return componentRules.length == 0 ? NONE : new StructureRequirements(componentRules.clone());
+    }
+
     public Map<Block, Integer> requiredComponents() {
         Map<Block, Integer> counts = new LinkedHashMap<>();
         rules.forEach((block, rule) -> counts.put(block, rule.minimumCount()));
