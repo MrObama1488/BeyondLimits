@@ -15,6 +15,11 @@ public enum MachineState {
     ACTIVATING,
     COOLDOWN;
 
+    public static MachineState fromId(int id) {
+        MachineState[] values = values();
+        return id >= 0 && id < values.length ? values[id] : IDLE;
+    }
+
     public static MachineState fromSerializedName(String name) {
         if (name == null || name.isBlank()) {
             return IDLE;
