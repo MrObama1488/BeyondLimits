@@ -14,6 +14,7 @@ Status: initial energy-system foundation implemented; end-to-end generation and 
 - Added `EnergyTransferService` for adjacent-node transfers. It checks server-side loaded chunks, never forces chunk loads, simulates both endpoints before commit, applies a bounded edge budget, and refunds any unaccepted remainder.
 - Integrated the Effect Console with the buffer. It is an input-only sink, rejects client-side mutations, persists stored energy, synchronizes accepted energy changes, and exposes an explicit atomic `consumeMachineEnergy` operation.
 - Existing saves remain readable: the saved energy amount is clamped to the current capacity. The current gameplay capacity is authoritative.
+- Added NeoForge GameTest coverage for bounded energy simulation/commit, input-only behavior, successful consumption, and rejected unaffordable consumption. The controller GameTests also cover safe fallback for unsupported future save schemas.
 
 ## Files created or changed
 
@@ -30,7 +31,7 @@ Status: initial energy-system foundation implemented; end-to-end generation and 
 - The transfer service is a reusable primitive and is not yet attached to a server tick dispatcher or a registered source node.
 - No automatic charging-state progression, overload gameplay, energy UI, or config-file integration is claimed.
 - Per-tick network scheduling and multi-source fairness still need to be added when actual energy nodes are registered.
-- Runtime save/reload, multiplayer and transfer tests remain QA tasks.
+- Runtime save/reload and multiplayer behavior remain QA tasks. The current GameTest suite does not yet exercise a real source-to-consumer network transfer.
 
 ## Integration contract for Gameplay / Code 2
 
