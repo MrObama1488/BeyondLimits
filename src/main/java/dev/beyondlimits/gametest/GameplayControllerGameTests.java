@@ -28,7 +28,7 @@ public final class GameplayControllerGameTests {
     private GameplayControllerGameTests() {
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
     public static void controllerStartsWithSafeDefaults(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         helper.assertTrue(controller.getMachineId() != null, "Controller must have a persistent identity");
@@ -43,7 +43,7 @@ public final class GameplayControllerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
     public static void validatedStructureBindingSurvivesNbtRoundTrip(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         ServerLevel level = helper.getLevel();
@@ -76,7 +76,7 @@ public final class GameplayControllerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
     public static void invalidBindingDoesNotOverwriteExistingStructure(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         ServerLevel level = helper.getLevel();
@@ -99,7 +99,7 @@ public final class GameplayControllerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
     public static void unsupportedFutureSchemaFallsBackSafely(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         ServerLevel level = helper.getLevel();
@@ -130,7 +130,7 @@ public final class GameplayControllerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
     public static void eventHistoryRemainsBounded(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         for (int i = 0; i < 10; i++) {
@@ -148,7 +148,7 @@ public final class GameplayControllerGameTests {
     }
 
 
-    @GameTest(template = "empty", templateNamespace = "minecraft")
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
     public static void controllerEnergyIsBoundedServerSide(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
         int perTick = MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK;
