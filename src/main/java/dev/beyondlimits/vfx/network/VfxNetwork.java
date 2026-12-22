@@ -3,7 +3,7 @@ package dev.beyondlimits.vfx.network;
 import dev.beyondlimits.BeyondLimits;
 import dev.beyondlimits.vfx.core.VfxSceneStartEvent;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.api.Dist;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
