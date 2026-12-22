@@ -30,6 +30,9 @@ jobs:
       - name: Build
         run: gradle build --no-daemon
 
+      - name: Run NeoForge GameTests
+        run: gradle runGameTestServer --no-daemon
+
       - name: Upload mod JAR
         if: success()
         uses: actions/upload-artifact@v4
