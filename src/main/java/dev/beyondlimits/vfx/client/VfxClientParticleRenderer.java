@@ -40,7 +40,7 @@ public final class VfxClientParticleRenderer {
                               double vx, double vy, double vz) {
         if (remainingParticleBudget <= 0) return;
         remainingParticleBudget--;
-        spawn(level, particle, x, y, z, vx, vy, vz);
+        level.addParticle(particle, x, y, z, vx, vy, vz);
     }
 
     private static final DustParticleOptions CYAN =
