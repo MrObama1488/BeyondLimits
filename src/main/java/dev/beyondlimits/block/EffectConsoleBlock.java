@@ -2,7 +2,6 @@ package dev.beyondlimits.block;
 
 import dev.beyondlimits.block.entity.EffectConsoleBlockEntity;
 import dev.beyondlimits.menu.EffectConsoleMenu;
-import dev.beyondlimits.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
