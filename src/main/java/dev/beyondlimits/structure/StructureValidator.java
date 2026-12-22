@@ -3,14 +3,19 @@ package dev.beyondlimits.structure;
 import dev.beyondlimits.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
 /**
- * Validates a simple hollow cuboid made from reinforced casing.
+ * Validates axis-aligned casing structures without loading terrain.
  *
- * The supplied positions are opposite corners of the structure bounds.
- * Every block on the six outer faces must be reinforced casing; every
- * block strictly inside the shell must be air.
+ * The legacy scan entry point keeps its original hollow-cuboid behaviour.
+ * Machine implementations can supply both a geometry profile and component
+ * requirements while sharing the same bounded, chunk-safe traversal.
  */
 public final class StructureValidator {
     public static final int MIN_SIZE = 3;
@@ -20,13 +25,31 @@ public final class StructureValidator {
     }
 
     public static StructureScanResult scan(Level level, BlockPos firstCorner, BlockPos secondCorner) {
+        return scan(level, firstCorner, secondCorner, GeometryProfile.HOLLOW_CUBOID);
+    }
+
+    public static StructureScanResult scan(
+            Level level, BlockPos firstCorner, BlockPos secondCorner, GeometryProfile profile
+    ) {
+        return scan(level, firstCorner, secondCorner, profile, StructureRequirements.none());
+    }
+
+    public static StructureScanResult scan(
+            Level level, BlockPos firstCorner, BlockPos secondCorner,
+            GeometryProfile profile, StructureRequirements requirements
+    ) {
+        Objects.requireNonNull(level, "level");
+        Objects.requireNonNull(firstCorner, "firstCorner");
+        Objects.requireNonNull(secondCorner, "secondCorner");
+        Objects.requireNonNull(profile, "profile");
+        Objects.requireNonNull(requirements, "requirements");
+
         int minX = Math.min(firstCorner.getX(), secondCorner.getX());
         int minY = Math.min(firstCorner.getY(), secondCorner.getY());
         int minZ = Math.min(firstCorner.getZ(), secondCorner.getZ());
         int maxX = Math.max(firstCorner.getX(), secondCorner.getX());
         int maxY = Math.max(firstCorner.getY(), secondCorner.getY());
         int maxZ = Math.max(firstCorner.getZ(), secondCorner.getZ());
-
         int width = maxX - minX + 1;
         int height = maxY - minY + 1;
         int depth = maxZ - minZ + 1;
@@ -37,26 +60,72 @@ public final class StructureValidator {
         if (width > MAX_SIZE || height > MAX_SIZE || depth > MAX_SIZE) {
             return StructureScanResult.failure("too_large", width, height, depth);
         }
+        if (minY < level.getMinBuildHeight()) {
+            return StructureScanResult.failure("outside_world", width, height, depth,
+                    new BlockPos(minX, minY, minZ));
+        }
+        if (maxY >= level.getMaxBuildHeight()) {
+            return StructureScanResult.failure("outside_world", width, height, depth,
+                    new BlockPos(minX, maxY, minZ));
+        }
 
+        Map<Block, Integer> foundComponents = new HashMap<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
-                    boolean shell = x == minX || x == maxX
+                    cursor.set(x, y, z);
+                    if (!level.hasChunkAt(cursor)) {
+                        return StructureScanResult.failure(
+                                "unloaded_chunk", width, height, depth, cursor
+                        );
+                    }
+
+                    boolean boundary = x == minX || x == maxX
                             || y == minY || y == maxY
                             || z == minZ || z == maxZ;
-                    BlockState state = level.getBlockState(cursor.set(x, y, z));
+                    boolean casingRequired = profile.requiresCasing(
+                            boundary, x - minX, y - minY, z - minZ, width, height, depth
+                    );
 
-                    if (shell && !state.is(ModBlocks.REINFORCED_CASING.get())) {
-                        return StructureScanResult.failure("missing_casing", width, height, depth);
+                    BlockState state = level.getBlockState(cursor);
+                    StructureComponentRule matchedRule = null;
+                    for (StructureComponentRule rule : requirements.rules().values()) {
+                        if (state.is(rule.block())) {
+                            matchedRule = rule;
+                            break;
+                        }
                     }
-                    if (!shell && !state.isAir()) {
-                        return StructureScanResult.failure("interior_not_empty", width, height, depth);
+
+                    if (matchedRule != null) {
+                        if (!matchedRule.allows(casingRequired)) {
+                            return StructureScanResult.failure(
+                                    "misplaced_component", width, height, depth, cursor
+                            );
+                        }
+                        foundComponents.merge(matchedRule.block(), 1, Integer::sum);
+                        continue;
+                    }
+
+                    if (casingRequired && !state.is(ModBlocks.REINFORCED_CASING.get())) {
+                        return StructureScanResult.failure(
+                                "missing_casing", width, height, depth, cursor
+                        );
+                    }
+                    if (!casingRequired && !state.isAir()) {
+                        return StructureScanResult.failure(
+                                "interior_not_empty", width, height, depth, cursor
+                        );
                     }
                 }
             }
         }
 
-        return StructureScanResult.success(width, height, depth);
+        if (!requirements.isSatisfiedBy(foundComponents)) {
+            return StructureScanResult.failure("missing_component", width, height, depth);
+        }
+
+        int interiorVolume = profile.interiorVolume(width, height, depth);
+        return StructureScanResult.success(width, height, depth, interiorVolume);
     }
 }
