@@ -2,7 +2,8 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "front": "beyondlimits:item/surveyor",
-    "body": "beyondlimits:item/surveyor_body"
+    "body": "beyondlimits:item/surveyor_body",
+    "optic": "beyondlimits:item/surveyor_lens"
   },
   "elements": [
     {
@@ -423,6 +424,74 @@
         },
         "down": {
           "texture": "#body",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        16,
+        6
+      ],
+      "to": [
+        10,
+        16.28,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#body",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#body",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#optic",
           "uv": [
             0,
             0,
