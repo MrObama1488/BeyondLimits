@@ -86,10 +86,14 @@ public final class SurveyorItem extends Item {
         );
 
         if (result.valid()) {
-            context.getPlayer().sendSystemMessage(Component.translatable("structure.beyondlimits.valid")
-                    .append(Component.literal(" — " + result.width() + "×" + result.height()
-                            + "×" + result.depth() + ", " + result.interiorVolume() + " "
-                            + Component.translatable("structure.beyondlimits.blocks").getString())));
+            context.getPlayer().sendSystemMessage(Component.translatable(
+                    "structure.beyondlimits.report",
+                    result.width(),
+                    result.height(),
+                    result.depth(),
+                    result.interiorVolume(),
+                    result.shellBlocks()
+            ));
         } else {
             context.getPlayer().sendSystemMessage(Component.translatable(
                     "structure.beyondlimits." + result.reason()));
