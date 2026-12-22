@@ -4,6 +4,7 @@ import dev.beyondlimits.vfx.config.VfxQuality;
 import dev.beyondlimits.vfx.core.VfxSceneDefinition;
 import dev.beyondlimits.vfx.core.VfxSceneInstance;
 import dev.beyondlimits.vfx.core.VfxSceneManager;
+import dev.beyondlimits.vfx.core.VfxSceneStartEvent;
 import dev.beyondlimits.vfx.core.VfxSceneRegistry;
 import dev.beyondlimits.vfx.core.VfxTimeline;
 
@@ -35,6 +36,18 @@ public final class VfxClientSceneRunner {
         Optional<VfxSceneDefinition> definition = registry.find(sceneId);
         if (definition.isEmpty()) return Optional.empty();
         return scenes.start(definition.get(), seed, clientGameTime);
+    }
+
+    /**
+     * Accepts a compact server scene-start event only in the matching dimension.
+     * Playback uses the server's start time so late packets catch up deterministically.
+     */
+    public synchronized Optional<Long> accept(VfxSceneStartEvent event, String currentDimensionId) {
+        if (event == null || currentDimensionId == null
+                || !event.dimensionId().equals(currentDimensionId)) {
+            return Optional.empty();
+        }
+        return play(event.sceneId(), event.seed(), event.startGameTime());
     }
 
     public synchronized boolean stop(long handle) {
