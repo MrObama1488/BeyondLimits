@@ -307,7 +307,10 @@ public final class VfxClientParticleRenderer {
         }
     }
 
-    /** Broad cap rings plus a soft turbulent cloud volume create the mushroom silhouette. */
+    /**
+     * Three deterministic strata shape the crown: a dense underside, a broad body,
+     * and a diffuse outer edge. This remains a particle fallback, not volumetric rendering.
+     */
     private static void renderMushroomCap(Level level, double x, double y, double z,
                                           float progress, double time, double density, double scale,
                                           RandomSource random) {
@@ -317,41 +320,83 @@ public final class VfxClientParticleRenderer {
         int points = count(42, density);
         ring(level, HOT, x, capY, z, radius, points, time * 0.008D, 0.008D);
         ring(level, ParticleTypes.CLOUD, x, capY - 0.22D * scale, z,
-                radius * 0.82D, Math.max(8, points * 2 / 3), -time * 0.006D, 0.012D);
-        int puffs = count(22, density);
-        for (int i = 0; i < puffs; i++) {
-            double angle = random.nextDouble() * Math.PI * 2.0D;
-            double radial = Math.sqrt(random.nextDouble()) * radius;
-            double edge = 1.0D - radial / Math.max(0.001D, radius);
+                radius * 0.82D, count(28, density), -time * 0.006D, 0.012D);
+
+        int samples = count(24, density);
+        for (int i = 0; i < samples; i++) {
+            double angle = (Math.PI * 2.0D * i / samples)
+                    + (random.nextDouble() - 0.5D) * 0.42D;
+            double radialUnit = Math.sqrt(random.nextDouble());
+            double lobe = 1.0D + 0.075D * Math.sin(angle * 5.0D + time * 0.012D)
+                    + 0.035D * Math.sin(angle * 9.0D - time * 0.019D);
+            double radial = radialUnit * radius * lobe;
+            double edge = 1.0D - radialUnit;
+            double verticalNoise = (random.nextDouble() - 0.5D) * scale;
             double px = x + Math.cos(angle) * radial;
             double pz = z + Math.sin(angle) * radial;
-            double py = capY + (random.nextDouble() - 0.5D) * 0.9D * scale * edge;
-            spawn(level, i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD,
-                    px, py, pz, Math.cos(angle) * 0.018D, 0.012D, Math.sin(angle) * 0.018D);
+            double py = capY + verticalNoise * (0.25D + edge * 0.75D);
+
+            // Mid-body puffs establish the silhouette; outer ash softens its edge.
+            spawn(level, ParticleTypes.LARGE_SMOKE, px, py, pz,
+                    Math.cos(angle) * 0.010D, 0.014D + edge * 0.009D,
+                    Math.sin(angle) * 0.010D);
+            if ((i & 1) == 0) {
+                double outerRadius = radial + (0.12D + edge * 0.28D) * scale;
+                double outerAngle = angle + Math.sin(time * 0.018D + i) * 0.08D;
+                spawn(level, ParticleTypes.WHITE_ASH,
+                        x + Math.cos(outerAngle) * outerRadius,
+                        py + (random.nextDouble() - 0.5D) * 0.35D * scale,
+                        z + Math.sin(outerAngle) * outerRadius,
+                        Math.cos(outerAngle) * 0.006D, 0.018D,
+                        Math.sin(outerAngle) * 0.006D);
+            }
         }
     }
 
-    /** Rising turbulent stem connects the fireball to the expanding cloud cap. */
+    /**
+     * A coherent three-stratum fallback column. Each stratum has its own radius,
+     * drift and lift so the stem reads as layered smoke rather than one particle helix.
+     */
     private static void renderSmokeColumn(Level level, double x, double y, double z,
                                           float progress, double time, double density, double scale,
                                           RandomSource random) {
         double height = (2.0D + progress * 8.0D) * scale;
         double radius = (0.48D + progress * 0.95D) * scale;
-        int samples = count(20, density);
+        int samples = count(18, density);
         for (int i = 0; i < samples; i++) {
-            double t = random.nextDouble();
-            double angle = time * 0.035D + t * Math.PI * 5.0D + random.nextDouble() * 0.7D;
-            double localRadius = radius * (0.55D + t * 0.45D);
-            double px = x + Math.cos(angle) * localRadius;
-            double py = y + t * height;
-            double pz = z + Math.sin(angle) * localRadius;
-            spawn(level, i % 4 == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.LARGE_SMOKE,
-                    px, py, pz, Math.cos(angle) * 0.012D, 0.025D + t * 0.018D,
-                    Math.sin(angle) * 0.012D);
+            double t = (i + random.nextDouble() * 0.35D) / samples;
+            double baseAngle = t * Math.PI * 5.0D + random.nextDouble() * 0.55D;
+            double rise = y + t * height;
+            double turbulence = Math.sin(time * 0.026D + t * 8.0D)
+                    + 0.45D * Math.sin(time * 0.041D - t * 13.0D);
+
+            for (int layer = 0; layer < 3; layer++) {
+                double layerRadius = switch (layer) {
+                    case 0 -> radius * 0.34D;
+                    case 1 -> radius * (0.58D + t * 0.18D);
+                    default -> radius * (0.88D + t * 0.20D);
+                };
+                double angle = baseAngle + time * (0.022D - layer * 0.004D)
+                        + turbulence * (0.08D + layer * 0.035D);
+                double localRadius = layerRadius
+                        * (0.88D + 0.12D * Math.sin(time * 0.019D + t * 17.0D + layer));
+                double px = x + Math.cos(angle) * localRadius;
+                double pz = z + Math.sin(angle) * localRadius;
+                double lift = 0.018D + t * 0.018D - layer * 0.002D;
+                ParticleOptions particle = switch (layer) {
+                    case 0 -> ParticleTypes.LARGE_SMOKE;
+                    case 1 -> ParticleTypes.CLOUD;
+                    default -> ParticleTypes.WHITE_ASH;
+                };
+                spawn(level, particle, px, rise, pz,
+                        Math.cos(angle + 0.65D) * (0.004D + layer * 0.002D),
+                        lift,
+                        Math.sin(angle + 0.65D) * (0.004D + layer * 0.002D));
+            }
         }
     }
 
     private static int count(int base, double density) {
-        return Math.max(8, Math.min(48, (int) Math.round(base * density)));
+        return Math.max(1, Math.min(48, (int) Math.round(base * density)));
     }
 }
