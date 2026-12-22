@@ -256,23 +256,25 @@ public final class VfxGpuGeometryRenderer {
             for (int i = 0; i < segments; i++) {
                 double a0 = Math.PI * 2.0D * i / segments;
                 double a1 = Math.PI * 2.0D * (i + 1) / segments;
-                double[] p00 = capPoint(x, baseY, z, radius, domeHeight, r0, a0, time);
-                double[] p01 = capPoint(x, baseY, z, radius, domeHeight, r0, a1, time);
-                double[] p11 = capPoint(x, baseY, z, radius, domeHeight, r1, a1, time);
-                double[] p10 = capPoint(x, baseY, z, radius, domeHeight, r1, a0, time);
                 double edgeFade = Math.max(0.0D, 1.0D - Math.pow(r1, 5.0D));
                 int bandAlpha = Math.max(0, Math.min(255, (int) Math.round(alpha * edgeFade)));
-                vertex(out, pose, p00[0], p00[1], p00[2], red, green, blue, bandAlpha);
-                vertex(out, pose, p01[0], p01[1], p01[2], red, green, blue, bandAlpha);
-                vertex(out, pose, p11[0], p11[1], p11[2], red, green, blue, bandAlpha);
-                vertex(out, pose, p10[0], p10[1], p10[2], red, green, blue, bandAlpha);
+                capVertex(out, pose, x, baseY, z, radius, domeHeight, r0, a0, time,
+                        red, green, blue, bandAlpha);
+                capVertex(out, pose, x, baseY, z, radius, domeHeight, r0, a1, time,
+                        red, green, blue, bandAlpha);
+                capVertex(out, pose, x, baseY, z, radius, domeHeight, r1, a1, time,
+                        red, green, blue, bandAlpha);
+                capVertex(out, pose, x, baseY, z, radius, domeHeight, r1, a0, time,
+                        red, green, blue, bandAlpha);
             }
         }
     }
 
-    private static double[] capPoint(double x, double baseY, double z,
-                                     double radius, double domeHeight,
-                                     double radial, double angle, double time) {
+    private static void capVertex(VertexConsumer out, PoseStack.Pose pose,
+                                   double x, double baseY, double z,
+                                   double radius, double domeHeight,
+                                   double radial, double angle, double time,
+                                   float red, float green, float blue, int alpha) {
         double lobe = 1.0D
                 + 0.075D * Math.sin(angle * 5.0D + time * 0.012D)
                 + 0.035D * Math.sin(angle * 9.0D - time * 0.008D + radial * 3.0D);
@@ -284,7 +286,7 @@ public final class VfxGpuGeometryRenderer {
         double px = x + Math.cos(angle) * localRadius;
         double pz = z + Math.sin(angle) * localRadius;
         double py = baseY + domeHeight * dome * (1.0D + travellingFold);
-        return new double[]{px, py, pz};
+        vertex(out, pose, px, py, pz, red, green, blue, alpha);
     }
 
     /** Emits a low-cost latitude/longitude shell with a soft equatorial opacity profile. */
