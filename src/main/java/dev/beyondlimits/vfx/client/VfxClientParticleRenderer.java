@@ -95,7 +95,7 @@ public final class VfxClientParticleRenderer {
         helix(level, BLUE, x, y + 0.35D, z, radius * 0.72D,
                 1.2D * scale, count(16, density), -time * 0.055D);
         if (random.nextFloat() < 0.32F * (float) Math.min(1.0D, density)) {
-            level.addParticle(ParticleTypes.END_ROD,
+            spawn(level, ParticleTypes.END_ROD,
                     x + random.nextGaussian() * 0.22D,
                     y + random.nextDouble() * 0.8D,
                     z + random.nextGaussian() * 0.22D,
@@ -113,7 +113,7 @@ public final class VfxClientParticleRenderer {
         ring(level, CYAN, x, y + 0.12D + progress * 0.65D, z,
                 radius * 0.82D, Math.max(8, points / 2), -time * 0.021D, 0.008D);
         if (random.nextFloat() < 0.45F * (float) Math.min(1.0D, density)) {
-            level.addParticle(ParticleTypes.CLOUD, x, y + 0.1D, z,
+            spawn(level, ParticleTypes.CLOUD, x, y + 0.1D, z,
                     (random.nextDouble() - 0.5D) * 0.12D,
                     0.025D,
                     (random.nextDouble() - 0.5D) * 0.12D);
@@ -131,7 +131,7 @@ public final class VfxClientParticleRenderer {
                 height * 0.88D, Math.max(8, points * 2 / 3), -time * 0.048D);
         if (random.nextFloat() < 0.55F * (float) Math.min(1.0D, density)) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
-            level.addParticle(ParticleTypes.FLAME,
+            spawn(level, ParticleTypes.FLAME,
                     x + Math.cos(angle) * radius,
                     y + random.nextDouble() * height,
                     z + Math.sin(angle) * radius,
@@ -151,7 +151,7 @@ public final class VfxClientParticleRenderer {
         if (random.nextFloat() < 0.65F * (float) Math.min(1.0D, density)) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
             double spread = radius * (0.45D + random.nextDouble() * 0.4D);
-            level.addParticle(ParticleTypes.CLOUD,
+            spawn(level, ParticleTypes.CLOUD,
                     x + Math.cos(angle) * spread,
                     y + (4.8D + random.nextDouble() * 1.8D) * scale,
                     z + Math.sin(angle) * spread,
@@ -166,7 +166,7 @@ public final class VfxClientParticleRenderer {
             double angle = rotation + Math.PI * 2.0D * i / points;
             double px = x + Math.cos(angle) * radius;
             double pz = z + Math.sin(angle) * radius;
-            level.addParticle(particle, px, y, pz,
+            spawn(level, particle, px, y, pz,
                     Math.cos(angle) * 0.003D, verticalVelocity,
                     Math.sin(angle) * 0.003D);
         }
@@ -179,7 +179,7 @@ public final class VfxClientParticleRenderer {
             double t = i / (double) points;
             double angle = rotation + t * Math.PI * 6.0D;
             double localRadius = radius * (0.78D + 0.22D * Math.sin(t * Math.PI));
-            level.addParticle(particle,
+            spawn(level, particle,
                     x + Math.cos(angle) * localRadius,
                     centerY - height * 0.5D + t * height,
                     z + Math.sin(angle) * localRadius,
@@ -209,11 +209,11 @@ public final class VfxClientParticleRenderer {
             double py = y + dy * radius * jitter;
             double pz = z + dz * radius * jitter;
             double speed = (0.035D + progress * 0.075D) * scale;
-            level.addParticle(i % 3 == 0 ? WHITE : HOT, px, py, pz,
+            spawn(level, i % 3 == 0 ? WHITE : HOT, px, py, pz,
                     dx * speed, dy * speed, dz * speed);
         }
         if (progress < 0.42F) {
-            level.addParticle(ParticleTypes.FLASH, x, y, z, 0.0D, 0.0D, 0.0D);
+            spawn(level, ParticleTypes.FLASH, x, y, z, 0.0D, 0.0D, 0.0D);
         }
     }
 
@@ -250,7 +250,7 @@ public final class VfxClientParticleRenderer {
                 double pz = z + Math.sin(angle) * bandRadius * jitter;
                 ParticleOptions particle = band == 0 ? ParticleTypes.CLOUD
                         : (i % 4 == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.LARGE_SMOKE);
-                level.addParticle(particle, px, y + bandHeight, pz,
+                spawn(level, particle, px, y + bandHeight, pz,
                         Math.cos(angle) * 0.014D, 0.012D + band * 0.006D,
                         Math.sin(angle) * 0.014D);
             }
@@ -275,10 +275,10 @@ public final class VfxClientParticleRenderer {
             double py = y + dy * radius * wobble;
             double pz = z + dz * radius * wobble;
             double lift = (0.018D + random.nextDouble() * 0.045D) * scale;
-            level.addParticle(i % 4 == 0 ? ParticleTypes.FLAME : HOT,
+            spawn(level, i % 4 == 0 ? ParticleTypes.FLAME : HOT,
                     px, py, pz, dx * 0.025D, lift + Math.max(0.0D, dy) * 0.025D, dz * 0.025D);
             if (i % 3 == 0) {
-                level.addParticle(ParticleTypes.LARGE_SMOKE, px, py + 0.12D * scale, pz,
+                spawn(level, ParticleTypes.LARGE_SMOKE, px, py + 0.12D * scale, pz,
                         dx * 0.012D, 0.025D * scale, dz * 0.012D);
             }
         }
@@ -303,7 +303,7 @@ public final class VfxClientParticleRenderer {
             double px = x + Math.cos(angle) * radial;
             double pz = z + Math.sin(angle) * radial;
             double py = capY + (random.nextDouble() - 0.5D) * 0.9D * scale * edge;
-            level.addParticle(i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD,
+            spawn(level, i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD,
                     px, py, pz, Math.cos(angle) * 0.018D, 0.012D, Math.sin(angle) * 0.018D);
         }
     }
@@ -322,7 +322,7 @@ public final class VfxClientParticleRenderer {
             double px = x + Math.cos(angle) * localRadius;
             double py = y + t * height;
             double pz = z + Math.sin(angle) * localRadius;
-            level.addParticle(i % 4 == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.LARGE_SMOKE,
+            spawn(level, i % 4 == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.LARGE_SMOKE,
                     px, py, pz, Math.cos(angle) * 0.012D, 0.025D + t * 0.018D,
                     Math.sin(angle) * 0.012D);
         }
