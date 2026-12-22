@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Set;
 import java.util.zip.CRC32;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 
 /**
  * Bounded structural validator for runtime PNG assets.
@@ -54,6 +56,7 @@ public final class PngAssetValidator {
         int width = 0;
         int height = 0;
         long idatBytes = 0L;
+        ByteArrayOutputStream compressedData = new ByteArrayOutputStream();
 
         while (offset < png.length) {
             if (png.length - offset < 12) {
@@ -125,6 +128,7 @@ public final class PngAssetValidator {
                 }
                 sawIdat = true;
                 idatBytes += chunkLength;
+                compressedData.write(png, chunkDataOffset, chunkLength);
             } else {
                 if (sawIdat && !"IEND".equals(type)) {
                     idatEnded = true;
@@ -149,7 +153,60 @@ public final class PngAssetValidator {
         if (firstChunk || !sawIdat || !sawIend || idatBytes == 0L) {
             throw new PngValidationException("PNG is missing required IHDR, IDAT, or IEND data");
         }
+        validateImageData(compressedData.toByteArray(), width, height);
         return new Validation(width, height, png.length, idatBytes, true);
+    }
+
+
+    /**
+     * Inflates the concatenated IDAT zlib stream without retaining decoded pixels.
+     * The expected output is derived from the validated dimensions and is therefore bounded
+     * by Limits.maxPixels plus one filter byte per row.
+     */
+    private static void validateImageData(byte[] compressed, int width, int height)
+            throws PngValidationException {
+        long rowBytes = 1L + (long) width * 4L;
+        long expectedBytes = rowBytes * height;
+        Inflater inflater = new Inflater();
+        try {
+            inflater.setInput(compressed);
+            byte[] buffer = new byte[8192];
+            long produced = 0L;
+            while (!inflater.finished()) {
+                int count;
+                try {
+                    count = inflater.inflate(buffer);
+                } catch (DataFormatException exception) {
+                    throw new PngValidationException("Invalid IDAT zlib stream: " + exception.getMessage());
+                }
+                if (count > 0) {
+                    if (produced > expectedBytes - count) {
+                        throw new PngValidationException("IDAT expands beyond the expected PNG scanline size");
+                    }
+                    for (int i = 0; i < count; i++) {
+                        long position = produced + i;
+                        if (position % rowBytes == 0 && Byte.toUnsignedInt(buffer[i]) > 4) {
+                            throw new PngValidationException("Invalid PNG scanline filter type");
+                        }
+                    }
+                    produced += count;
+                } else if (inflater.needsDictionary()) {
+                    throw new PngValidationException("IDAT zlib stream requires an unsupported dictionary");
+                } else if (inflater.needsInput()) {
+                    throw new PngValidationException("Truncated IDAT zlib stream");
+                } else {
+                    throw new PngValidationException("IDAT zlib stream made no progress");
+                }
+            }
+            if (produced != expectedBytes) {
+                throw new PngValidationException("IDAT scanline data length does not match PNG dimensions");
+            }
+            if (inflater.getRemaining() != 0) {
+                throw new PngValidationException("Unexpected trailing bytes in IDAT zlib stream");
+            }
+        } finally {
+            inflater.end();
+        }
     }
 
     private static byte[] readBounded(InputStream input, int maxBytes) throws IOException {
