@@ -28,6 +28,7 @@ public final class VfxClientSceneBootstrap {
                     new VfxPhase("core_bloom", 13, 12),
                     new VfxPhase("fireball", 14, 24),
                     new VfxPhase("shockwave", 14, 30),
+                    new VfxPhase("dust_wall", 18, 34),
                     new VfxPhase("spiral", 18, 40),
                     new VfxPhase("smoke_column", 30, 42),
                     new VfxPhase("mushroom_cap", 32, 40),
