@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "beyondlimits:block/reinforced_casing"
+    "all": "minecraft:block/iron_block"
   }
 }
