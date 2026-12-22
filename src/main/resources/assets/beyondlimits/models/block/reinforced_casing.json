@@ -4,20 +4,18 @@
     "particle": "#side",
     "side": "beyondlimits:block/reinforced_casing",
     "top": "beyondlimits:block/reinforced_casing",
-    "dark": "#side",
-    "accent": "#side",
-    "warning": "#side"
+    "dark": "#side"
   },
   "elements": [
     {
       "from": [
         2,
-        0,
+        1,
         2
       ],
       "to": [
         14,
-        16,
+        15,
         14
       ],
       "faces": {
@@ -246,7 +244,13 @@
       ],
       "faces": {
         "north": {
-          "texture": "#side"
+          "texture": "#side",
+          "uv": [
+            2.125,
+            7,
+            2.625,
+            9.75
+          ]
         },
         "south": {
           "texture": "#side"
@@ -278,7 +282,13 @@
       ],
       "faces": {
         "north": {
-          "texture": "#side"
+          "texture": "#side",
+          "uv": [
+            13.25,
+            7.25,
+            14,
+            8.75
+          ]
         },
         "south": {
           "texture": "#side"
