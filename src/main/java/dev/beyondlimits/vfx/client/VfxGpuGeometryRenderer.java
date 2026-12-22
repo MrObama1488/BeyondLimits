@@ -157,6 +157,14 @@ public final class VfxGpuGeometryRenderer {
                 int alpha = (int) (54.0D * (1.0D - progress * 0.55D)
                         * frame.quality().glowIntensity());
                 int domeAlpha = (int) (alpha * 0.72D);
+                // Bridge the plume into the underside of the crown so the two
+                // silhouettes read as one continuous rising form during overlap.
+                crownNeckShell(out, pose, x, y + 0.25D * scale, z, capY,
+                        0.56D * scale, radius * 0.64D, time, segments(frame),
+                        0.49F, 0.51F, 0.50F, Math.max(1, domeAlpha / 2));
+                crownNeckShell(out, pose, x, y + 0.28D * scale, z, capY,
+                        0.34D * scale, radius * 0.48D, time * 0.81D + 1.2D, segments(frame),
+                        0.72F, 0.62F, 0.49F, Math.max(1, domeAlpha / 3));
                 mushroomCapShell(out, pose, x, capY, z, radius, 1.18D * scale,
                         time, segments(frame), 0.72F, 0.25F, 0.12F, domeAlpha);
                 mushroomCapShell(out, pose, x, capY - 0.035D * scale, z, radius * 0.78D,
@@ -234,6 +242,58 @@ public final class VfxGpuGeometryRenderer {
                 vertex(out, pose, x + drift0 + Math.cos(a1) * r01, y + v0 * height, z + Math.sin(a1) * r01, red, green, blue, a / 3);
                 vertex(out, pose, x + drift1 + Math.cos(a1) * r11, y + v1 * height, z + Math.sin(a1) * r11, red, green, blue, a / 3);
                 vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a);
+            }
+        }
+    }
+
+    /**
+     * Tapered, turbulent connector between the rising column and crown underside.
+     * Its lower radius stays narrow while the upper radius flares into the cap,
+     * reducing the visible seam between independently animated scene phases.
+     */
+    private static void crownNeckShell(VertexConsumer out, PoseStack.Pose pose,
+                                       double x, double bottomY, double z, double topY,
+                                       double bottomRadius, double topRadius, double time,
+                                       int segments, float red, float green, float blue, int alpha) {
+        double height = topY - bottomY;
+        if (alpha <= 0 || height <= 0.01D || bottomRadius <= 0.0D || topRadius <= 0.0D) return;
+        int verticalSteps = Math.max(8, segments / 6);
+        for (int band = 0; band < verticalSteps; band++) {
+            double v0 = (double) band / verticalSteps;
+            double v1 = (double) (band + 1) / verticalSteps;
+            double eased0 = v0 * v0 * (3.0D - 2.0D * v0);
+            double eased1 = v1 * v1 * (3.0D - 2.0D * v1);
+            double radius0 = bottomRadius + (topRadius - bottomRadius) * eased0;
+            double radius1 = bottomRadius + (topRadius - bottomRadius) * eased1;
+            double drift0x = Math.sin(time * 0.013D + v0 * 3.8D) * bottomRadius * 0.16D;
+            double drift0z = Math.cos(time * 0.011D + v0 * 3.1D) * bottomRadius * 0.13D;
+            double drift1x = Math.sin(time * 0.013D + v1 * 3.8D) * bottomRadius * 0.16D;
+            double drift1z = Math.cos(time * 0.011D + v1 * 3.1D) * bottomRadius * 0.13D;
+            for (int i = 0; i < segments; i++) {
+                double a0 = Math.PI * 2.0D * i / segments;
+                double a1 = Math.PI * 2.0D * (i + 1) / segments;
+                double w00 = 1.0D + 0.075D * Math.sin(a0 * 4.0D + time * 0.017D + v0 * 5.0D)
+                        + 0.035D * Math.sin(a0 * 7.0D - time * 0.009D);
+                double w01 = 1.0D + 0.075D * Math.sin(a1 * 4.0D + time * 0.017D + v0 * 5.0D)
+                        + 0.035D * Math.sin(a1 * 7.0D - time * 0.009D);
+                double w10 = 1.0D + 0.075D * Math.sin(a0 * 4.0D + time * 0.017D + v1 * 5.0D)
+                        + 0.035D * Math.sin(a0 * 7.0D - time * 0.009D);
+                double w11 = 1.0D + 0.075D * Math.sin(a1 * 4.0D + time * 0.017D + v1 * 5.0D)
+                        + 0.035D * Math.sin(a1 * 7.0D - time * 0.009D);
+                int bandAlpha = Math.max(0, Math.min(255,
+                        (int) Math.round(alpha * (0.72D + 0.28D * Math.sin(Math.PI * v0)))));
+                vertex(out, pose, x + drift0x + Math.cos(a0) * radius0 * w00,
+                        bottomY + v0 * height, z + drift0z + Math.sin(a0) * radius0 * w00,
+                        red, green, blue, bandAlpha);
+                vertex(out, pose, x + drift0x + Math.cos(a1) * radius0 * w01,
+                        bottomY + v0 * height, z + drift0z + Math.sin(a1) * radius0 * w01,
+                        red, green, blue, bandAlpha / 3);
+                vertex(out, pose, x + drift1x + Math.cos(a1) * radius1 * w11,
+                        bottomY + v1 * height, z + drift1z + Math.sin(a1) * radius1 * w11,
+                        red, green, blue, bandAlpha / 3);
+                vertex(out, pose, x + drift1x + Math.cos(a0) * radius1 * w10,
+                        bottomY + v1 * height, z + drift1z + Math.sin(a0) * radius1 * w10,
+                        red, green, blue, bandAlpha);
             }
         }
     }
