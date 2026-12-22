@@ -28,7 +28,7 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
         super(ModMenus.EFFECT_CONSOLE.get(), containerId);
         this.blockPos = blockPos.immutable();
         this.level = inventory.player.level();
-        this.data = new SimpleContainerData(15);
+        this.data = new SimpleContainerData(17);
 
         // Menu construction must not trigger a chunk load just to initialize its display data.
         if (inventory.player.level().hasChunkAt(this.blockPos)) {
@@ -69,10 +69,10 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
             data.set(8, controller.getMachineState().ordinal());
             writeSplitInt(data, 9, controller.getStoredEnergy());
             writeSplitInt(data, 11, controller.getEnergyCapacity());
-            data.set(13, controller.getChargeProgress());
-            data.set(14, controller.getOperationProgress());
+            writeSplitInt(data, 13, controller.getChargeProgress());
+            writeSplitInt(data, 15, controller.getOperationProgress());
         } else {
-            for (int i = 7; i < 15; i++) {
+            for (int i = 7; i < 17; i++) {
                 data.set(i, 0);
             }
         }
@@ -97,8 +97,8 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
     public MachineState getMachineState() { return MachineState.fromId(data.get(8)); }
     public int getStoredEnergy() { return readSplitInt(data, 9); }
     public int getEnergyCapacity() { return readSplitInt(data, 11); }
-    public int getChargeProgress() { return data.get(13); }
-    public int getOperationProgress() { return data.get(14); }
+    public int getChargeProgress() { return readSplitInt(data, 13); }
+    public int getOperationProgress() { return readSplitInt(data, 15); }
 
     private static void writeSplitInt(ContainerData data, int index, int value) {
         data.set(index, value & 0xFFFF);
