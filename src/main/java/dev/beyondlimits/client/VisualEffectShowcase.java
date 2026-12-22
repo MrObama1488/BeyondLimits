@@ -1,5 +1,6 @@
 package dev.beyondlimits.client;
 
+import dev.beyondlimits.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -14,22 +15,29 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** A fictional, cosmetic particle sequence. It never damages blocks or entities. */
+/**
+ * A fictional, cosmetic particle sequence.
+ * It is purely visual: it never damages blocks or entities.
+ */
 public final class VisualEffectShowcase {
-    private static final int MAX_SCENES = 6;
-    private static final int DURATION = 44;
+    private static final int MAX_SCENES = 4;
+    private static final int DURATION = 72;
     private static final List<Scene> SCENES = new ArrayList<>();
 
-    private static final DustParticleOptions ICE_DUST =
-            new DustParticleOptions(new Vector3f(0.18F, 0.78F, 1.0F), 1.35F);
-    private static final DustParticleOptions HOT_DUST =
-            new DustParticleOptions(new Vector3f(1.0F, 0.42F, 0.12F), 1.6F);
-    private static final DustParticleOptions WHITE_DUST =
-            new DustParticleOptions(new Vector3f(0.92F, 0.98F, 1.0F), 1.1F);
+    private static final DustParticleOptions CYAN =
+            new DustParticleOptions(new Vector3f(0.12F, 0.78F, 1.0F), 1.45F);
+    private static final DustParticleOptions BLUE =
+            new DustParticleOptions(new Vector3f(0.18F, 0.38F, 1.0F), 1.2F);
+    private static final DustParticleOptions HOT =
+            new DustParticleOptions(new Vector3f(1.0F, 0.28F, 0.055F), 1.8F);
+    private static final DustParticleOptions GOLD =
+            new DustParticleOptions(new Vector3f(1.0F, 0.72F, 0.18F), 1.25F);
+    private static final DustParticleOptions WHITE =
+            new DustParticleOptions(new Vector3f(0.96F, 0.99F, 1.0F), 1.35F);
 
     private VisualEffectShowcase() {}
 
-    /** Queues a scene; actual particles are emitted over subsequent server ticks. */
+    /** Queues a scene; particles are emitted over subsequent server ticks. */
     public static void play(ServerLevel level, BlockPos consolePos, int profile) {
         BlockPos origin = consolePos.immutable();
         SCENES.removeIf(scene -> scene.dimension.equals(level.dimension()) && scene.origin.equals(origin));
@@ -46,7 +54,7 @@ public final class VisualEffectShowcase {
             Scene scene = iterator.next();
             ServerLevel level = server.getLevel(scene.dimension);
             if (level == null || !level.hasChunkAt(scene.origin)
-                    || !level.getBlockState(scene.origin).is(dev.beyondlimits.registry.ModBlocks.EFFECT_CONSOLE.get())) {
+                    || !level.getBlockState(scene.origin).is(ModBlocks.EFFECT_CONSOLE.get())) {
                 iterator.remove();
                 continue;
             }
@@ -61,89 +69,164 @@ public final class VisualEffectShowcase {
 
     private static void renderFrame(ServerLevel level, Scene scene) {
         int age = scene.age;
-        double scale = scene.profile == 2 ? 2.25 : scene.profile == 1 ? 1.55 : 1.0;
-        int detail = scene.profile == 2 ? 88 : scene.profile == 1 ? 56 : 32;
+        double scale = scene.profile == 2 ? 2.45 : scene.profile == 1 ? 1.65 : 1.0;
+        int detail = scene.profile == 2 ? 112 : scene.profile == 1 ? 72 : 40;
         double x = scene.origin.getX() + 0.5;
-        double baseY = scene.origin.getY() + 1.2;
+        double y = scene.origin.getY() + 1.15;
         double z = scene.origin.getZ() + 0.5;
 
-        // Phase 1: a restrained charge-up, then a short bright core pulse.
-        if (age < 9) {
-            double pulse = 0.55 + age * 0.075;
-            ring(level, ICE_DUST, x, baseY + 0.25, z, pulse * scale, detail / 2);
+        // Phase A — energy gathers into a rotating, layered core.
+        if (age < 14) {
+            double progress = age / 13.0;
+            double radius = (1.45 - progress * 0.9) * scale;
+            helix(level, CYAN, x, y + 0.45 * scale, z, radius,
+                    1.1 * scale, age, detail / 2);
+            ring(level, BLUE, x, y + 0.12 * scale, z,
+                    (0.55 + progress * 0.45) * scale, detail / 2, age * 0.08);
             if (age % 3 == 0) {
-                burst(level, ParticleTypes.END_ROD, x, baseY + 0.25, z,
-                        5 + scene.profile * 4, 0.22 * scale, 0.28 * scale, 0.22 * scale, 0.035);
+                burst(level, ParticleTypes.END_ROD, x, y + 0.45 * scale, z,
+                        8 + scene.profile * 5, 0.18 * scale, 0.22 * scale,
+                        0.18 * scale, 0.025);
             }
-            if (age == 7) {
-                level.sendParticles(ParticleTypes.FLASH, x, baseY + 0.45, z, 1, 0, 0, 0, 0);
-                burst(level, WHITE_DUST, x, baseY + 0.4, z, 36 + scene.profile * 24,
-                        0.45 * scale, 0.4 * scale, 0.45 * scale, 0.055);
-            }
-        }
-
-        // Phase 2: several expanding, layered rings.
-        if (age >= 7 && age <= 31 && age % 2 == 0) {
-            double progress = (age - 7) / 24.0;
-            double radius = (0.65 + progress * 3.2) * scale;
-            double lift = baseY + 0.12 + progress * 0.55;
-            ring(level, ParticleTypes.ELECTRIC_SPARK, x, lift, z, radius, detail);
-            ring(level, ICE_DUST, x, lift + 0.18 * scale, z, radius * 0.78, detail / 2);
-            ring(level, HOT_DUST, x, lift - 0.18 * scale, z, radius * 0.58, detail / 2);
-        }
-
-        // Phase 3: rising smoke and warm embers form a tall, soft-edged plume.
-        if (age >= 10 && age <= 39) {
-            int columns = scene.profile == 2 ? 14 : scene.profile == 1 ? 9 : 6;
-            double rise = (age - 10) * 0.105 * scale;
-            for (int i = 0; i < columns; i++) {
-                double angle = (Math.PI * 2.0 * i / columns) + age * 0.035;
-                double radius = (0.55 + (age % 8) * 0.045) * scale;
-                double px = x + Math.cos(angle) * radius;
-                double pz = z + Math.sin(angle) * radius;
-                if (age % 2 == 0) {
-                    burst(level, ParticleTypes.LARGE_SMOKE, px, baseY + rise, pz,
-                            2 + scene.profile, 0.10 * scale, 0.22 * scale, 0.10 * scale, 0.012);
-                }
-                if (age % 3 == 0) {
-                    burst(level, ParticleTypes.FLAME, px, baseY + rise * 0.72, pz,
-                            1 + scene.profile, 0.07 * scale, 0.16 * scale, 0.07 * scale, 0.018);
-                    burst(level, HOT_DUST, px, baseY + rise * 0.55, pz,
-                            1, 0.04, 0.08, 0.04, 0.012);
-                }
+            if (age == 12) {
+                level.sendParticles(ParticleTypes.FLASH, x, y + 0.5 * scale, z, 1, 0, 0, 0, 0);
+                sphere(level, WHITE, x, y + 0.5 * scale, z, 0.75 * scale, detail);
             }
         }
 
-        // Phase 4: a final drifting cloud and fading sparks.
-        if (age >= 32 && age < DURATION) {
-            double fade = (DURATION - age) / 12.0;
+        // Phase B — a bright core pulse and three expanding shockwave layers.
+        if (age >= 13 && age <= 42) {
+            if (age == 13) {
+                level.sendParticles(ParticleTypes.FLASH, x, y + 0.55 * scale, z, 1, 0, 0, 0, 0);
+                burst(level, WHITE, x, y + 0.55 * scale, z,
+                        70 + scene.profile * 35, 0.32 * scale, 0.28 * scale,
+                        0.32 * scale, 0.065);
+                burst(level, ParticleTypes.EXPLOSION_EMITTER, x, y + 0.45 * scale, z,
+                        1, 0, 0, 0, 0);
+            }
+            double progress = (age - 13) / 29.0;
             if (age % 2 == 0) {
-                burst(level, ParticleTypes.CLOUD, x, baseY + 1.0 * scale, z,
-                        4 + scene.profile * 3, 0.55 * scale * fade, 0.25 * scale,
-                        0.55 * scale * fade, 0.012);
-                burst(level, ParticleTypes.SMOKE, x, baseY + 1.25 * scale, z,
-                        5 + scene.profile * 3, 0.42 * scale * fade, 0.35 * scale,
-                        0.42 * scale * fade, 0.008);
+                double radius = (0.8 + progress * 5.2) * scale;
+                double lift = y + (0.1 + progress * 0.8) * scale;
+                ring(level, ParticleTypes.ELECTRIC_SPARK, x, lift, z,
+                        radius, detail, age * 0.025);
+                ring(level, CYAN, x, lift + 0.12 * scale, z,
+                        radius * 0.82, detail / 2, -age * 0.018);
+                ring(level, HOT, x, lift - 0.12 * scale, z,
+                        radius * 0.62, detail / 2, age * 0.032);
+            }
+            if (age % 4 == 0) {
+                burst(level, ParticleTypes.CLOUD, x, y + 0.18 * scale, z,
+                        12 + scene.profile * 8, 0.8 * scale, 0.12 * scale,
+                        0.8 * scale, 0.018);
+            }
+        }
+
+        // Phase C — a tall spiral column with alternating hot and cool filaments.
+        if (age >= 18 && age <= 57) {
+            double progress = (age - 18) / 39.0;
+            double height = (0.8 + progress * 6.0) * scale;
+            double radius = (0.48 + Math.sin(age * 0.16) * 0.2) * scale;
+            int strands = scene.profile == 2 ? 18 : scene.profile == 1 ? 12 : 8;
+            helix(level, HOT, x, y + height * 0.5, z, radius,
+                    height, age * 0.9, strands * 3);
+            helix(level, GOLD, x, y + height * 0.5, z, radius * 0.68,
+                    height * 0.88, -age * 0.72, strands * 2);
+            if (age % 2 == 0) {
+                for (int i = 0; i < strands; i++) {
+                    double angle = (Math.PI * 2.0 * i / strands) + age * 0.09;
+                    double px = x + Math.cos(angle) * radius;
+                    double pz = z + Math.sin(angle) * radius;
+                    double py = y + (0.25 + ((age + i * 3) % 18) / 18.0 * height);
+                    burst(level, ParticleTypes.FLAME, px, py, pz,
+                            1 + scene.profile, 0.06 * scale, 0.13 * scale,
+                            0.06 * scale, 0.012);
+                    if (i % 2 == 0) {
+                        burst(level, ParticleTypes.LARGE_SMOKE, px, py + 0.35 * scale, pz,
+                                1 + scene.profile, 0.08 * scale, 0.18 * scale,
+                                0.08 * scale, 0.008);
+                    }
+                }
+            }
+        }
+
+        // Phase D — a broad crown, layered cloud caps and a slow fade-out.
+        if (age >= 43 && age < DURATION) {
+            double progress = (age - 43) / 29.0;
+            double fade = (DURATION - age) / 29.0;
+            double crownY = y + (5.0 + progress * 2.0) * scale;
+            double crownRadius = (1.0 + progress * 2.2) * scale;
+            if (age % 2 == 0) {
+                ring(level, HOT, x, crownY, z, crownRadius, detail, age * 0.02);
+                ring(level, GOLD, x, crownY + 0.2 * scale, z,
+                        crownRadius * 0.72, detail / 2, -age * 0.03);
+                burst(level, ParticleTypes.CLOUD, x, crownY, z,
+                        18 + scene.profile * 12, 0.8 * scale * fade,
+                        0.28 * scale, 0.8 * scale * fade, 0.014);
+                burst(level, ParticleTypes.LARGE_SMOKE, x, crownY + 0.45 * scale, z,
+                        12 + scene.profile * 8, 0.65 * scale * fade,
+                        0.38 * scale, 0.65 * scale * fade, 0.009);
+                burst(level, ParticleTypes.WHITE_ASH, x, crownY + 0.25 * scale, z,
+                        8 + scene.profile * 5, 0.9 * scale * fade,
+                        0.22 * scale, 0.9 * scale * fade, 0.006);
             }
             if (age % 3 == 0) {
-                ring(level, WHITE_DUST, x, baseY + 0.4 * scale, z,
-                        (0.5 + fade) * scale, Math.max(12, detail / 4));
+                sphere(level, WHITE, x, crownY, z,
+                        Math.max(0.2, crownRadius * 0.35), Math.max(12, detail / 4));
             }
         }
     }
 
-    private static void ring(ServerLevel level, ParticleOptions particle, double x, double y, double z,
-                             double radius, int points) {
+    private static void ring(ServerLevel level, ParticleOptions particle,
+                             double x, double y, double z, double radius,
+                             int points, double rotation) {
         for (int i = 0; i < points; i++) {
-            double angle = (Math.PI * 2.0 * i) / points;
-            level.sendParticles(particle, x + Math.cos(angle) * radius, y,
-                    z + Math.sin(angle) * radius, 1, 0.012, 0.018, 0.012, 0.012);
+            double angle = (Math.PI * 2.0 * i / points) + rotation;
+            level.sendParticles(particle,
+                    x + Math.cos(angle) * radius, y,
+                    z + Math.sin(angle) * radius,
+                    1, 0.008, 0.012, 0.008, 0.006);
         }
     }
 
-    private static void burst(ServerLevel level, ParticleOptions particle, double x, double y, double z,
-                              int count, double spreadX, double spreadY, double spreadZ, double speed) {
-        level.sendParticles(particle, x, y, z, count, spreadX, spreadY, spreadZ, speed);
+    private static void helix(ServerLevel level, ParticleOptions particle,
+                              double x, double centerY, double z, double radius,
+                              double height, double rotation, int points) {
+        for (int i = 0; i < points; i++) {
+            double progress = i / (double) points;
+            double angle = progress * Math.PI * 6.0 + rotation;
+            double localRadius = radius * (0.78 + 0.22 * Math.sin(progress * Math.PI));
+            level.sendParticles(particle,
+                    x + Math.cos(angle) * localRadius,
+                    centerY - height * 0.5 + progress * height,
+                    z + Math.sin(angle) * localRadius,
+                    1, 0.012, 0.018, 0.012, 0.004);
+        }
+    }
+
+    private static void sphere(ServerLevel level, ParticleOptions particle,
+                               double x, double y, double z, double radius, int points) {
+        int verticalSteps = Math.max(4, points / 8);
+        int aroundSteps = Math.max(8, points);
+        for (int v = 0; v <= verticalSteps; v++) {
+            double phi = Math.PI * v / verticalSteps;
+            double ringRadius = Math.sin(phi) * radius;
+            double py = y + Math.cos(phi) * radius;
+            for (int h = 0; h < aroundSteps; h++) {
+                double theta = Math.PI * 2.0 * h / aroundSteps;
+                level.sendParticles(particle,
+                        x + Math.cos(theta) * ringRadius, py,
+                        z + Math.sin(theta) * ringRadius,
+                        1, 0.006, 0.006, 0.006, 0.003);
+            }
+        }
+    }
+
+    private static void burst(ServerLevel level, ParticleOptions particle,
+                              double x, double y, double z, int count,
+                              double spreadX, double spreadY, double spreadZ, double speed) {
+        level.sendParticles(particle, x, y, z, count,
+                spreadX, spreadY, spreadZ, speed);
     }
 
     private static final class Scene {
