@@ -48,6 +48,11 @@ public final class VfxClientParticleRenderer {
             case "pulse" -> renderPulse(level, x, y, z, progress, time, density, radiusScale, random);
             case "spiral" -> renderSpiral(level, x, y, z, progress, time, density, radiusScale, random);
             case "crown" -> renderCrown(level, x, y, z, progress, time, density, radiusScale, random);
+            case "core_bloom" -> renderCoreBloom(level, x, y, z, progress, density, radiusScale, random);
+            case "shockwave" -> renderShockwave(level, x, y, z, progress, time, density, radiusScale);
+            case "fireball" -> renderFireball(level, x, y, z, progress, time, density, radiusScale, random);
+            case "mushroom_cap" -> renderMushroomCap(level, x, y, z, progress, time, density, radiusScale, random);
+            case "smoke_column" -> renderSmokeColumn(level, x, y, z, progress, time, density, radiusScale, random);
             default -> { }
         }
     }
@@ -149,6 +154,118 @@ public final class VfxClientParticleRenderer {
                     centerY - height * 0.5D + t * height,
                     z + Math.sin(angle) * localRadius,
                     0.0D, 0.012D, 0.0D);
+        }
+    }
+
+
+    /**
+     * A layered, fictional detonation bloom: a hot inner shell surrounded by a
+     * white-hot outer shell. Particles are client-only cosmetic elements.
+     */
+    private static void renderCoreBloom(Level level, double x, double y, double z,
+                                         float progress, double density, double scale,
+                                         RandomSource random) {
+        double radius = (0.25D + progress * 2.25D) * scale;
+        int samples = count(30, density);
+        for (int i = 0; i < samples; i++) {
+            double u = random.nextDouble() * 2.0D - 1.0D;
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double planar = Math.sqrt(Math.max(0.0D, 1.0D - u * u));
+            double dx = Math.cos(angle) * planar;
+            double dz = Math.sin(angle) * planar;
+            double dy = u;
+            double jitter = 0.82D + random.nextDouble() * 0.36D;
+            double px = x + dx * radius * jitter;
+            double py = y + dy * radius * jitter;
+            double pz = z + dz * radius * jitter;
+            double speed = (0.035D + progress * 0.075D) * scale;
+            level.addParticle(i % 3 == 0 ? WHITE : HOT, px, py, pz,
+                    dx * speed, dy * speed, dz * speed);
+        }
+        if (progress < 0.42F) {
+            level.addParticle(ParticleTypes.FLASH, x, y, z, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    /** Two offset expanding rings make the ground-hugging pressure front readable. */
+    private static void renderShockwave(Level level, double x, double y, double z,
+                                        float progress, double time, double density, double scale) {
+        double eased = progress * progress * (3.0D - 2.0D * progress);
+        double radius = (0.6D + eased * 7.5D) * scale;
+        int points = count(38, density);
+        ring(level, WHITE, x, y + 0.10D * scale, z, radius, points, time * 0.012D, 0.018D);
+        ring(level, HOT, x, y + 0.22D * scale, z, radius * 0.91D,
+                Math.max(8, points * 2 / 3), -time * 0.009D, 0.012D);
+    }
+
+    /** Dense spherical fire shell with upward-biased sparks and a turbulent edge. */
+    private static void renderFireball(Level level, double x, double y, double z,
+                                       float progress, double time, double density, double scale,
+                                       RandomSource random) {
+        double radius = (0.45D + Math.sin(progress * Math.PI * 0.72D) * 2.65D) * scale;
+        int samples = count(34, density);
+        for (int i = 0; i < samples; i++) {
+            double u = random.nextDouble() * 2.0D - 1.0D;
+            double angle = random.nextDouble() * Math.PI * 2.0D + time * 0.012D;
+            double planar = Math.sqrt(Math.max(0.0D, 1.0D - u * u));
+            double dx = Math.cos(angle) * planar;
+            double dz = Math.sin(angle) * planar;
+            double dy = u;
+            double wobble = 0.88D + random.nextDouble() * 0.24D;
+            double px = x + dx * radius * wobble;
+            double py = y + dy * radius * wobble;
+            double pz = z + dz * radius * wobble;
+            double lift = (0.018D + random.nextDouble() * 0.045D) * scale;
+            level.addParticle(i % 4 == 0 ? ParticleTypes.FLAME : HOT,
+                    px, py, pz, dx * 0.025D, lift + Math.max(0.0D, dy) * 0.025D, dz * 0.025D);
+            if (i % 3 == 0) {
+                level.addParticle(ParticleTypes.LARGE_SMOKE, px, py + 0.12D * scale, pz,
+                        dx * 0.012D, 0.025D * scale, dz * 0.012D);
+            }
+        }
+    }
+
+    /** Broad cap rings plus a soft turbulent cloud volume create the mushroom silhouette. */
+    private static void renderMushroomCap(Level level, double x, double y, double z,
+                                          float progress, double time, double density, double scale,
+                                          RandomSource random) {
+        double growth = progress * progress * (3.0D - 2.0D * progress);
+        double capY = y + (5.0D + growth * 3.2D) * scale;
+        double radius = (0.9D + growth * 4.2D) * scale;
+        int points = count(42, density);
+        ring(level, HOT, x, capY, z, radius, points, time * 0.008D, 0.008D);
+        ring(level, ParticleTypes.CLOUD, x, capY - 0.22D * scale, z,
+                radius * 0.82D, Math.max(8, points * 2 / 3), -time * 0.006D, 0.012D);
+        int puffs = count(22, density);
+        for (int i = 0; i < puffs; i++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double radial = Math.sqrt(random.nextDouble()) * radius;
+            double edge = 1.0D - radial / Math.max(0.001D, radius);
+            double px = x + Math.cos(angle) * radial;
+            double pz = z + Math.sin(angle) * radial;
+            double py = capY + (random.nextDouble() - 0.5D) * 0.9D * scale * edge;
+            level.addParticle(i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD,
+                    px, py, pz, Math.cos(angle) * 0.018D, 0.012D, Math.sin(angle) * 0.018D);
+        }
+    }
+
+    /** Rising turbulent stem connects the fireball to the expanding cloud cap. */
+    private static void renderSmokeColumn(Level level, double x, double y, double z,
+                                          float progress, double time, double density, double scale,
+                                          RandomSource random) {
+        double height = (2.0D + progress * 8.0D) * scale;
+        double radius = (0.48D + progress * 0.95D) * scale;
+        int samples = count(20, density);
+        for (int i = 0; i < samples; i++) {
+            double t = random.nextDouble();
+            double angle = time * 0.035D + t * Math.PI * 5.0D + random.nextDouble() * 0.7D;
+            double localRadius = radius * (0.55D + t * 0.45D);
+            double px = x + Math.cos(angle) * localRadius;
+            double py = y + t * height;
+            double pz = z + Math.sin(angle) * localRadius;
+            level.addParticle(i % 4 == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.LARGE_SMOKE,
+                    px, py, pz, Math.cos(angle) * 0.012D, 0.025D + t * 0.018D,
+                    Math.sin(angle) * 0.012D);
         }
     }
 
