@@ -10,11 +10,17 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** Client-only tick adapter that advances scenes and submits their visual layers. */
 @EventBusSubscriber(modid = BeyondLimits.MOD_ID, value = Dist.CLIENT)
 public final class VfxClientTickHandler {
+    private static net.minecraft.client.multiplayer.ClientLevel activeLevel;
+
     private VfxClientTickHandler() {}
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != activeLevel) {
+            VfxClientRuntime.reset();
+            activeLevel = minecraft.level;
+        }
         if (minecraft.level == null || minecraft.isPaused()) return;
 
         for (VfxClientSceneRunner.SceneFrame frame
