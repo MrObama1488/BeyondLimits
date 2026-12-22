@@ -20,6 +20,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.REINFORCED_CASING.get());
                         output.accept(ModItems.SURVEYOR.get());
+                        output.accept(ModItems.EFFECT_CONSOLE.get());
                     })
                     .build());
 
