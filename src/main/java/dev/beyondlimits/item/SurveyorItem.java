@@ -104,6 +104,7 @@ public final class SurveyorItem extends Item {
                     result.interiorVolume(),
                     result.shellBlocks()
             ));
+            context.getPlayer().sendSystemMessage(Component.translatable("structure.beyondlimits.saved"));
         } else {
             context.getPlayer().sendSystemMessage(Component.translatable(
                     "structure.beyondlimits." + result.reason()));
