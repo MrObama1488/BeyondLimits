@@ -35,7 +35,7 @@ public final class EffectConsoleBlock extends Block {
     }
 
     @Override
-    protected InteractionResult use(
+    public InteractionResult use(
             BlockState state,
             Level level,
             BlockPos pos,
