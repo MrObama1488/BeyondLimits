@@ -31,8 +31,10 @@ public final class VfxClientParticleRenderer {
         if (minecraft == null || minecraft.level == null || frame == null) return;
         Level level = minecraft.level;
         VfxQuality quality = frame.quality();
-        double density = quality.particleDensity();
-        double radiusScale = quality.visualRadius();
+        double profileScale = frame.sceneId().endsWith("_2") ? 1.35D
+                : frame.sceneId().endsWith("_0") ? 0.82D : 1.0D;
+        double density = quality.particleDensity() * profileScale;
+        double radiusScale = quality.visualRadius() * profileScale;
         double x = frame.x();
         double y = frame.y() + 1.0D;
         double z = frame.z();
