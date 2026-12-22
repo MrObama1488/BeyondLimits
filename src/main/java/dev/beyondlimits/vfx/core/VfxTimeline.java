@@ -23,9 +23,16 @@ public final class VfxTimeline {
     public int durationTicks() { return durationTicks; }
     public boolean isComplete(int sceneTick) { return sceneTick >= durationTicks; }
 
-    /** Returns all active phases; overlap is intentional and supported. */
+    /** Returns all active phases at an exact simulation tick. */
     public List<ActivePhase> activeAt(int sceneTick) {
-        if (sceneTick < 0 || sceneTick >= durationTicks) return List.of();
+        return activeAt((float) sceneTick);
+    }
+
+    /** Returns all active phases at a fractional render time; overlap is intentional. */
+    public List<ActivePhase> activeAt(float sceneTick) {
+        if (!Float.isFinite(sceneTick) || sceneTick < 0.0F || sceneTick >= durationTicks) {
+            return List.of();
+        }
         List<ActivePhase> active = new ArrayList<>();
         for (VfxPhase phase : phases) {
             float progress = phase.progressAt(sceneTick);
