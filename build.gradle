@@ -26,13 +26,8 @@ neoForge {
         }
         gameTestServer {
             type = "gameTestServer"
-            // The test holder uses the mod namespace, while its fixtures use
-            // Minecraft's built-in empty structure template.
+            // Include the mod's test namespace and Minecraft's built-in fixtures.
             systemProperty 'neoforge.enabledGameTestNamespaces', 'beyondlimits,minecraft'
-        }
-        gameTestServer {
-            type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
     }
 
