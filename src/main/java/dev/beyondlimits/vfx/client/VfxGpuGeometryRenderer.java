@@ -363,20 +363,39 @@ public final class VfxGpuGeometryRenderer {
                                    double radius, double domeHeight,
                                    double radial, double angle, double time,
                                    float red, float green, float blue, int alpha) {
-        double edgeWeight = Math.pow(radial, 1.7D);
+        double radialUnit = Math.min(0.999D, radial);
+        double edgeWeight = radialUnit * radialUnit * Math.sqrt(radialUnit);
         double lobe = 1.0D + edgeWeight * (
                 0.075D * Math.sin(angle * 5.0D + time * 0.012D)
                 + 0.035D * Math.sin(angle * 9.0D - time * 0.008D + radial * 3.0D)
                 + 0.022D * Math.sin(angle * 13.0D + time * 0.006D + radial * 8.0D)
                 + 0.014D * Math.sin(angle * 19.0D - time * 0.004D + radial * 11.0D));
-        double radialUnit = Math.min(0.999D, radial);
         double dome = Math.sqrt(Math.max(0.0D, 1.0D - radialUnit * radialUnit));
+
+        // Broad, low-frequency folds travel across the crown instead of being
+        // restricted to its silhouette. The radial envelope keeps the apex stable.
+        double foldEnvelope = Math.sin(Math.PI * radialUnit);
+        double broadFold = foldEnvelope * (
+                0.042D * Math.sin(angle * 3.0D - time * 0.010D + radialUnit * 4.2D)
+                + 0.019D * Math.sin(angle * 6.0D + time * 0.007D - radialUnit * 7.0D));
         double travellingFold = 0.035D * Math.sin(angle * 4.0D - time * 0.015D + radial * 5.0D)
                 * radialUnit;
-        double localRadius = radius * radial * lobe;
+
+        // A curled, uneven rim breaks the perfect circular edge while remaining
+        // continuous in time and bounded in amplitude.
+        double rimEnvelope = smoothstep(clamp((radialUnit - 0.76D) / 0.24D, 0.0D, 1.0D));
+        double rimWave = rimEnvelope * (
+                0.032D * Math.sin(angle * 4.0D - time * 0.009D)
+                + 0.014D * Math.sin(angle * 9.0D + time * 0.006D));
+        double radialRidge = edgeWeight * 0.018D
+                * Math.sin(angle * 7.0D - time * 0.011D + radialUnit * 10.0D);
+
+        double localRadius = radius * radial * (lobe + radialRidge + rimWave * 0.45D);
         double px = x + Math.cos(angle) * localRadius;
         double pz = z + Math.sin(angle) * localRadius;
-        double py = baseY + domeHeight * dome * (1.0D + travellingFold);
+        double py = baseY + domeHeight * (
+                dome * (1.0D + travellingFold + broadFold)
+                        + rimWave * 0.34D);
         vertex(out, pose, px, py, pz, red, green, blue, alpha);
     }
 
