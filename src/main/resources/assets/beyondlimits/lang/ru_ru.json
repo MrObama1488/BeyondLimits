@@ -1,4 +1,9 @@
 {
   "block.beyondlimits.reinforced_casing": "Усиленный корпус",
-  "itemGroup.beyondlimits": "Beyond Limits"
+  "itemGroup.beyondlimits": "Beyond Limits",
+  "structure.beyondlimits.valid": "Конструкция распознана",
+  "structure.beyondlimits.too_small": "Конструкция слишком мала",
+  "structure.beyondlimits.too_large": "Конструкция слишком велика",
+  "structure.beyondlimits.missing_casing": "Не хватает блоков усиленного корпуса",
+  "structure.beyondlimits.interior_not_empty": "Внутри конструкции должны быть свободные блоки"
 }
