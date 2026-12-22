@@ -14,7 +14,8 @@ public final class EnergyTransferService {
     }
 
     public static int transferFrom(ServerLevel level, BlockPos sourcePos) {
-        if (level == null || sourcePos == null || !level.hasChunkAt(sourcePos)) return 0;
+        if (level == null || sourcePos == null || !level.getServer().isSameThread()
+                || !level.hasChunkAt(sourcePos)) return 0;
         BlockEntity sourceEntity = level.getBlockEntity(sourcePos);
         if (!(sourceEntity instanceof MachineEnergyNode source)
                 || !source.canExtractMachineEnergy()) return 0;
