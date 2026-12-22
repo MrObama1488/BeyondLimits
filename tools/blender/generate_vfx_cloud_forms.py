@@ -48,6 +48,9 @@ def make_material(name, color, roughness=0.82, emission=0.0):
 
 
 def metaball_form(name, elements, resolution=0.16, threshold=0.62):
+    # Keep only the newly created field selected during conversion. Without this,
+    # Blender may also act on a previously generated mesh in the same scene.
+    bpy.ops.object.select_all(action="DESELECT")
     data = bpy.data.metaballs.new(name + "_field")
     data.resolution = resolution
     data.render_resolution = resolution * 0.72
