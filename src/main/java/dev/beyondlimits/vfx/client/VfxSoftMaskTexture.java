@@ -31,7 +31,7 @@ public final class VfxSoftMaskTexture {
                 double t = clamp((1.0D - radius) / 0.72D);
                 double alpha = t * t * (3.0D - 2.0D * t);
                 int a = (int) Math.round(alpha * 255.0D);
-                image.setPixelRGBA(x, y, NativeImage.pack(255, 255, 255, a));
+                image.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
             }
         }
 
