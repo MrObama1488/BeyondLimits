@@ -33,6 +33,7 @@
   "structure.beyondlimits.problem_position": "Problem location: %s, %s, %s.",
   "structure.beyondlimits.missing_component": "A required machine component is missing",
   "structure.beyondlimits.too_many_components": "Too many instances of a machine component are installed",
+  "structure.beyondlimits.incompatible_component": "An unapproved block or incompatible component is installed in this machine layout",
   "structure.beyondlimits.component_issue": "Component requirement: %s",
   "structure.beyondlimits.controller_missing": "The required machine controller could not be found inside the validated structure.",
   "structure.beyondlimits.misplaced_component": "A machine component is in the wrong part of the structure",
