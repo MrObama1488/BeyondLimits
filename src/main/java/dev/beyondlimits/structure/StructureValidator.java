@@ -5,16 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Objects;
+
 /**
- * Validates a hollow cuboid made from reinforced casing.
+ * Validates axis-aligned casing structures without loading terrain.
  *
- * The supplied positions are opposite corners of the structure bounds.
- * Every block on the six outer faces must be reinforced casing; every
- * block strictly inside the shell must be air.
- *
- * The validator never requests an unloaded chunk. This is important on a
- * dedicated server: a scan must not synchronously load terrain just because
- * a player points the surveyor at a structure crossing a chunk boundary.
+ * The legacy scan entry point keeps its original hollow-cuboid behaviour.
+ * Callers that own a machine or configuration can select another profile.
  */
 public final class StructureValidator {
     public static final int MIN_SIZE = 3;
@@ -24,6 +21,20 @@ public final class StructureValidator {
     }
 
     public static StructureScanResult scan(Level level, BlockPos firstCorner, BlockPos secondCorner) {
+        return scan(level, firstCorner, secondCorner, GeometryProfile.HOLLOW_CUBOID);
+    }
+
+    public static StructureScanResult scan(
+            Level level,
+            BlockPos firstCorner,
+            BlockPos secondCorner,
+            GeometryProfile profile
+    ) {
+        Objects.requireNonNull(level, "level");
+        Objects.requireNonNull(firstCorner, "firstCorner");
+        Objects.requireNonNull(secondCorner, "secondCorner");
+        Objects.requireNonNull(profile, "profile");
+
         int minX = Math.min(firstCorner.getX(), secondCorner.getX());
         int minY = Math.min(firstCorner.getY(), secondCorner.getY());
         int minZ = Math.min(firstCorner.getZ(), secondCorner.getZ());
@@ -44,14 +55,12 @@ public final class StructureValidator {
 
         if (minY < level.getMinBuildHeight()) {
             return StructureScanResult.failure(
-                    "outside_world", width, height, depth,
-                    new BlockPos(minX, minY, minZ)
+                    "outside_world", width, height, depth, new BlockPos(minX, minY, minZ)
             );
         }
         if (maxY >= level.getMaxBuildHeight()) {
             return StructureScanResult.failure(
-                    "outside_world", width, height, depth,
-                    new BlockPos(minX, maxY, minZ)
+                    "outside_world", width, height, depth, new BlockPos(minX, maxY, minZ)
             );
         }
 
@@ -67,17 +76,18 @@ public final class StructureValidator {
                         );
                     }
 
-                    boolean shell = x == minX || x == maxX
+                    boolean boundary = x == minX || x == maxX
                             || y == minY || y == maxY
                             || z == minZ || z == maxZ;
+                    boolean casingRequired = profile.requiresCasing(boundary);
                     BlockState state = level.getBlockState(cursor);
 
-                    if (shell && !state.is(ModBlocks.REINFORCED_CASING.get())) {
+                    if (casingRequired && !state.is(ModBlocks.REINFORCED_CASING.get())) {
                         return StructureScanResult.failure(
                                 "missing_casing", width, height, depth, cursor
                         );
                     }
-                    if (!shell && !state.isAir()) {
+                    if (!casingRequired && !state.isAir()) {
                         return StructureScanResult.failure(
                                 "interior_not_empty", width, height, depth, cursor
                         );
@@ -86,6 +96,7 @@ public final class StructureValidator {
             }
         }
 
-        return StructureScanResult.success(width, height, depth);
+        int interiorVolume = profile.interiorVolume(width, height, depth);
+        return StructureScanResult.success(width, height, depth, interiorVolume);
     }
 }
