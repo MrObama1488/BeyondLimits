@@ -1,7 +1,7 @@
 package dev.beyondlimits.menu;
 
 import dev.beyondlimits.block.EffectConsoleBlock;
-import dev.beyondlimits.client.VisualEffectShowcase;
+import dev.beyondlimits.gameplay.VfxGameplayTrigger;
 import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.registry.ModMenus;
 import dev.beyondlimits.structure.SavedStructureData;
@@ -22,55 +22,45 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
 
     public EffectConsoleMenu(int containerId, Inventory inventory, BlockPos blockPos) {
         super(ModMenus.EFFECT_CONSOLE.get(), containerId);
-        this.blockPos = blockPos;
+        this.blockPos = blockPos.immutable();
         this.data = new SimpleContainerData(7);
-        if (inventory.player.level().getBlockState(blockPos).hasProperty(EffectConsoleBlock.PROFILE)) {
-            this.data.set(0, inventory.player.level().getBlockState(blockPos).getValue(EffectConsoleBlock.PROFILE));
-        } else {
-            this.data.set(0, 1);
-        }
 
-        if (inventory.player.level() instanceof ServerLevel serverLevel) {
-            SavedStructureData.LastScan scan = SavedStructureData.get(serverLevel).getLastScan();
-            if (scan != null) {
-                data.set(1, 1);
-                data.set(2, scan.width());
-                data.set(3, scan.height());
-                data.set(4, scan.depth());
-                data.set(5, scan.interiorVolume());
-                data.set(6, scan.shellBlocks());
+        // Menu construction must not trigger a chunk load just to initialize its display data.
+        if (inventory.player.level().hasChunkAt(this.blockPos)) {
+            var state = inventory.player.level().getBlockState(this.blockPos);
+            if (state.hasProperty(EffectConsoleBlock.PROFILE)) {
+                this.data.set(0, state.getValue(EffectConsoleBlock.PROFILE));
+            } else {
+                this.data.set(0, 1);
             }
+
+            if (inventory.player.level() instanceof ServerLevel serverLevel) {
+                String dimension = serverLevel.dimension().location().toString();
+                SavedStructureData.LastScan scan =
+                        SavedStructureData.get(serverLevel).getScanContaining(dimension, this.blockPos);
+                if (scan != null) {
+                    data.set(1, 1);
+                    data.set(2, scan.width());
+                    data.set(3, scan.height());
+                    data.set(4, scan.depth());
+                    data.set(5, scan.interiorVolume());
+                    data.set(6, scan.shellBlocks());
+                }
+            }
+        } else {
+            // Safe defaults; stillValid() will reject interaction until the chunk is loaded.
+            this.data.set(0, 1);
         }
         addDataSlots(data);
     }
 
-    public int getProfile() {
-        return data.get(0);
-    }
-
-    public boolean hasSavedScan() {
-        return data.get(1) != 0;
-    }
-
-    public int getScanWidth() {
-        return data.get(2);
-    }
-
-    public int getScanHeight() {
-        return data.get(3);
-    }
-
-    public int getScanDepth() {
-        return data.get(4);
-    }
-
-    public int getScanInterior() {
-        return data.get(5);
-    }
-
-    public int getScanShell() {
-        return data.get(6);
-    }
+    public int getProfile() { return data.get(0); }
+    public boolean hasSavedScan() { return data.get(1) != 0; }
+    public int getScanWidth() { return data.get(2); }
+    public int getScanHeight() { return data.get(3); }
+    public int getScanDepth() { return data.get(4); }
+    public int getScanInterior() { return data.get(5); }
+    public int getScanShell() { return data.get(6); }
 
     @Override
     public boolean clickMenuButton(Player player, int buttonId) {
@@ -79,15 +69,18 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
         var state = player.level().getBlockState(blockPos);
         if (!state.is(ModBlocks.EFFECT_CONSOLE.get())) return false;
 
+        if (!state.hasProperty(EffectConsoleBlock.PROFILE)) return false;
+        int authoritativeProfile = state.getValue(EffectConsoleBlock.PROFILE);
+        data.set(0, authoritativeProfile);
+
         if (buttonId == 3) {
-            if (player.level() instanceof ServerLevel serverLevel) {
-                VisualEffectShowcase.play(serverLevel, blockPos, getProfile());
-                player.displayClientMessage(Component.translatable("message.beyondlimits.preview_started"), true);
-            }
-            return true;
+            if (!(player.level() instanceof ServerLevel serverLevel)) return false;
+            VfxGameplayTrigger.StartResult result = VfxGameplayTrigger.startConsoleShowcase(
+                    serverLevel, blockPos, authoritativeProfile);
+            player.displayClientMessage(Component.translatable(result.translationKey()), true);
+            return result.started();
         }
 
-        if (!state.hasProperty(EffectConsoleBlock.PROFILE)) return false;
         player.level().setBlock(blockPos, state.setValue(EffectConsoleBlock.PROFILE, buttonId), 3);
         data.set(0, buttonId);
         String[] keys = {"subtle", "standard", "cinematic"};
@@ -96,13 +89,12 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        return ItemStack.EMPTY;
-    }
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockState(blockPos).is(ModBlocks.EFFECT_CONSOLE.get())
+        return player.level().hasChunkAt(blockPos)
+                && player.level().getBlockState(blockPos).is(ModBlocks.EFFECT_CONSOLE.get())
                 && player.position().distanceToSqr(Vec3.atCenterOf(blockPos)) <= 64.0;
     }
 }

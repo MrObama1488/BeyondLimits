@@ -1,0 +1,341 @@
+package dev.beyondlimits.vfx.client;
+
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.beyondlimits.BeyondLimits;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import java.util.List;
+
+/**
+ * Direct-geometry VFX pass.
+ *
+ * Stable GPU line geometry complements the turbulent particle layers. When the
+ * custom shader has loaded, geometry is drawn with additive blending; vanilla
+ * lines remain a safe fallback during startup or resource reload.
+ */
+@EventBusSubscriber(modid = BeyondLimits.MOD_ID, value = Dist.CLIENT)
+public final class VfxGpuGeometryRenderer {
+    private static final int SEGMENTS = 64;
+    private static final RenderType GLOW_LINES = RenderType.create(
+            "beyondlimits:vfx_glow_lines",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.LINES,
+            256,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(VfxShaderRegistry::glowShader))
+                    .setTextureState(RenderStateShard.NO_TEXTURE)
+                    .setTransparencyState(RenderStateShard.ADDITIVE_TRANSPARENCY)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setLineState(RenderStateShard.DEFAULT_LINE)
+                    .createCompositeState(false)
+    );
+    private static final RenderType GLOW_SURFACES = RenderType.create(
+            "beyondlimits:vfx_glow_surfaces",
+            DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,
+            1024,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(VfxShaderRegistry::glowShader))
+                    .setTextureState(RenderStateShard.NO_TEXTURE)
+                    .setTransparencyState(RenderStateShard.ADDITIVE_TRANSPARENCY)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false)
+    );
+    private static volatile List<VfxClientSceneRunner.SceneFrame> frames = List.of();
+
+    private VfxGpuGeometryRenderer() {}
+
+    public static void setFrames(List<VfxClientSceneRunner.SceneFrame> nextFrames) {
+        frames = nextFrames == null ? List.of() : List.copyOf(nextFrames);
+    }
+
+    public static void clear() {
+        frames = List.of();
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        List<VfxClientSceneRunner.SceneFrame> snapshot = frames;
+        if (snapshot.isEmpty() || event.getPoseStack() == null) return;
+
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.player == null) return;
+
+        PoseStack poseStack = event.getPoseStack();
+        Vec3 camera = event.getCamera().getPosition();
+        poseStack.pushPose();
+        poseStack.translate(-camera.x, -camera.y, -camera.z);
+
+        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        RenderType renderType = VfxShaderRegistry.glowShader() == null
+                ? RenderType.lines() : GLOW_LINES;
+        VertexConsumer lines = buffers.getBuffer(renderType);
+        VertexConsumer surfaces = VfxShaderRegistry.glowShader() == null
+                ? null : buffers.getBuffer(GLOW_SURFACES);
+        PoseStack.Pose pose = poseStack.last();
+
+        for (VfxClientSceneRunner.SceneFrame frame : snapshot) {
+            if (!minecraft.level.dimension().location().toString().equals(frame.dimensionId())) continue;
+            if (minecraft.player.distanceToSqr(frame.x(), frame.y(), frame.z()) > 96.0D * 96.0D) continue;
+            renderFrame(lines, pose, frame);
+            if (surfaces != null) renderSurfaceFrame(surfaces, pose, frame);
+        }
+
+        buffers.endBatch(renderType);
+        if (surfaces != null) buffers.endBatch(GLOW_SURFACES);
+        poseStack.popPose();
+    }
+
+    /**
+     * Filled additive surfaces complement the line pass. These broad ribbons provide
+     * readable width and layered energy without relying on thousands of particles.
+     */
+    private static void renderSurfaceFrame(VertexConsumer out, PoseStack.Pose pose,
+                                           VfxClientSceneRunner.SceneFrame frame) {
+        double x = frame.x();
+        double y = frame.y() + 1.0D;
+        double z = frame.z();
+        double progress = clamp(frame.progress(), 0.0D, 1.0D);
+        double time = frame.elapsedTicks();
+        double scale = frame.quality().visualRadius()
+                * (frame.sceneId().endsWith("_2") ? 1.35D
+                : frame.sceneId().endsWith("_0") ? 0.82D : 1.0D);
+
+        switch (frame.phaseId()) {
+            case "shockwave" -> {
+                double eased = progress * progress * (3.0D - 2.0D * progress);
+                double radius = (0.6D + eased * 7.5D) * scale;
+                double width = (0.16D + 0.34D * (1.0D - progress)) * scale;
+                int alpha = (int) (112.0D * (1.0D - progress) * frame.quality().glowIntensity());
+                ringRibbon(out, pose, x, y + 0.075D * scale, z, radius,
+                        width, time * 0.012D, 1.0F, 0.78F, 0.46F, alpha);
+                ringRibbon(out, pose, x, y + 0.105D * scale, z, radius * 0.91D,
+                        width * 0.42D, -time * 0.009D, 1.0F, 0.30F, 0.08F, alpha * 3 / 4);
+            }
+            case "pulse" -> {
+                double radius = (0.65D + progress * 5.0D) * scale;
+                int alpha = (int) (72.0D * (1.0D - progress) * frame.quality().glowIntensity());
+                ringRibbon(out, pose, x, y + progress * 0.65D, z, radius,
+                        0.075D * scale, time * 0.028D, 0.16F, 0.72F, 1.0F, alpha);
+            }
+            case "mushroom_cap" -> {
+                double growth = progress * progress * (3.0D - 2.0D * progress);
+                double capY = y + (5.0D + growth * 3.2D) * scale;
+                double radius = (0.9D + growth * 4.2D) * scale;
+                int alpha = (int) (54.0D * (1.0D - progress * 0.55D)
+                        * frame.quality().glowIntensity());
+                ringRibbon(out, pose, x, capY, z, radius, 0.20D * scale,
+                        time * 0.008D, 0.88F, 0.34F, 0.14F, alpha);
+            }
+            case "core_bloom" -> {
+                double envelope = Math.sin(Math.PI * progress);
+                double radius = (0.55D + progress * 2.55D) * scale;
+                int alpha = (int) (92.0D * envelope * frame.quality().glowIntensity());
+                sphereShell(out, pose, x, y, z, radius,
+                        1.0F, 0.92F, 0.72F, alpha);
+                sphereShell(out, pose, x, y, z, radius * 0.68D,
+                        0.55F, 0.82F, 1.0F, alpha * 3 / 4);
+            }
+            case "fireball" -> {
+                double growth = progress * progress * (3.0D - 2.0D * progress);
+                double radius = (1.15D + growth * 3.25D) * scale;
+                int alpha = (int) (62.0D * (1.0D - progress) * frame.quality().glowIntensity());
+                sphereShell(out, pose, x, y + 0.25D * scale, z, radius,
+                        1.0F, 0.30F, 0.055F, alpha);
+                sphereShell(out, pose, x, y + 0.25D * scale, z, radius * 0.72D,
+                        1.0F, 0.78F, 0.24F, alpha * 3 / 4);
+            }
+            default -> { }
+        }
+    }
+
+    /** Emits a low-cost latitude/longitude shell with a soft equatorial opacity profile. */
+    private static void sphereShell(VertexConsumer out, PoseStack.Pose pose,
+                                    double x, double y, double z, double radius,
+                                    float red, float green, float blue, int alpha) {
+        if (alpha <= 0 || radius <= 0.0D) return;
+        final int longitudeSegments = 24;
+        final int latitudeSegments = 12;
+        for (int lat = 0; lat < latitudeSegments; lat++) {
+            double theta0 = Math.PI * lat / latitudeSegments;
+            double theta1 = Math.PI * (lat + 1) / latitudeSegments;
+            double band0 = Math.pow(Math.sin((theta0 + theta1) * 0.5D), 0.65D);
+            int bandAlpha = Math.max(0, Math.min(255, (int) Math.round(alpha * band0)));
+            for (int lon = 0; lon < longitudeSegments; lon++) {
+                double phi0 = Math.PI * 2.0D * lon / longitudeSegments;
+                double phi1 = Math.PI * 2.0D * (lon + 1) / longitudeSegments;
+                sphereVertex(out, pose, x, y, z, radius, theta0, phi0,
+                        red, green, blue, bandAlpha);
+                sphereVertex(out, pose, x, y, z, radius, theta1, phi0,
+                        red, green, blue, bandAlpha);
+                sphereVertex(out, pose, x, y, z, radius, theta1, phi1,
+                        red, green, blue, bandAlpha);
+                sphereVertex(out, pose, x, y, z, radius, theta0, phi1,
+                        red, green, blue, bandAlpha);
+            }
+        }
+    }
+
+    private static void sphereVertex(VertexConsumer out, PoseStack.Pose pose,
+                                     double x, double y, double z, double radius,
+                                     double theta, double phi,
+                                     float red, float green, float blue, int alpha) {
+        double sinTheta = Math.sin(theta);
+        vertex(out, pose,
+                x + radius * sinTheta * Math.cos(phi),
+                y + radius * Math.cos(theta),
+                z + radius * sinTheta * Math.sin(phi),
+                red, green, blue, alpha);
+    }
+
+    /** Emits a filled annular ribbon as camera-independent world-space quads. */
+    private static void ringRibbon(VertexConsumer out, PoseStack.Pose pose,
+                                   double x, double y, double z, double radius,
+                                   double width, double rotation,
+                                   float red, float green, float blue, int alpha) {
+        if (alpha <= 0 || radius <= 0.0D || width <= 0.0D) return;
+        double inner = Math.max(0.0D, radius - width * 0.5D);
+        double outer = radius + width * 0.5D;
+        int innerAlpha = Math.min(255, alpha);
+        int outerAlpha = Math.max(0, alpha / 5);
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+            vertex(out, pose, x + c0 * inner, y, z + s0 * inner,
+                    red, green, blue, innerAlpha);
+            vertex(out, pose, x + c0 * outer, y, z + s0 * outer,
+                    red, green, blue, outerAlpha);
+            vertex(out, pose, x + c1 * outer, y, z + s1 * outer,
+                    red, green, blue, outerAlpha);
+            vertex(out, pose, x + c1 * inner, y, z + s1 * inner,
+                    red, green, blue, innerAlpha);
+        }
+    }
+
+    private static void renderFrame(VertexConsumer out, PoseStack.Pose pose,
+                                    VfxClientSceneRunner.SceneFrame frame) {
+        double x = frame.x();
+        double y = frame.y() + 1.0D;
+        double z = frame.z();
+        double progress = clamp(frame.progress(), 0.0D, 1.0D);
+        double time = frame.elapsedTicks();
+        double scale = frame.quality().visualRadius()
+                * (frame.sceneId().endsWith("_2") ? 1.35D
+                : frame.sceneId().endsWith("_0") ? 0.82D : 1.0D);
+        int alpha = frame.quality().glowIntensity() >= 1.0D ? 210 : 160;
+
+        switch (frame.phaseId()) {
+            case "pulse" -> {
+                double radius = (0.65D + progress * 5.0D) * scale;
+                ring(out, pose, x, y + progress * 0.65D, z, radius,
+                        time * 0.028D, 0.10F, 0.82F, 1.0F, alpha);
+                ring(out, pose, x, y + 0.12D + progress * 0.65D, z, radius * 0.82D,
+                        -time * 0.021D, 0.35F, 0.55F, 1.0F, alpha / 2);
+            }
+            case "shockwave" -> {
+                double eased = progress * progress * (3.0D - 2.0D * progress);
+                double radius = (0.6D + eased * 7.5D) * scale;
+                ring(out, pose, x, y + 0.10D * scale, z, radius,
+                        time * 0.012D, 0.96F, 0.99F, 1.0F, alpha);
+                ring(out, pose, x, y + 0.22D * scale, z, radius * 0.91D,
+                        -time * 0.009D, 1.0F, 0.30F, 0.08F, alpha * 3 / 4);
+            }
+            case "core_bloom" -> {
+                double radius = (0.25D + progress * 2.25D) * scale;
+                ring(out, pose, x, y, z, radius, time * 0.01D,
+                        0.94F, 0.98F, 1.0F, alpha);
+                ringVertical(out, pose, x, y, z, radius, time * 0.008D,
+                        0.35F, 0.82F, 1.0F, alpha * 3 / 4, true);
+                ringVertical(out, pose, x, y, z, radius, -time * 0.008D,
+                        1.0F, 0.38F, 0.10F, alpha * 3 / 4, false);
+            }
+            case "crown" -> {
+                double radius = (1.0D + progress * 2.0D) * scale;
+                double crownY = y + (5.0D + progress) * scale;
+                ring(out, pose, x, crownY, z, radius, time * 0.018D,
+                        1.0F, 0.34F, 0.10F, alpha);
+                ring(out, pose, x, crownY + 0.12D * scale, z, radius * 0.72D,
+                        -time * 0.026D, 1.0F, 0.78F, 0.30F, alpha * 3 / 4);
+            }
+            case "mushroom_cap" -> {
+                double growth = progress * progress * (3.0D - 2.0D * progress);
+                double capY = y + (5.0D + growth * 3.2D) * scale;
+                double radius = (0.9D + growth * 4.2D) * scale;
+                ring(out, pose, x, capY, z, radius, time * 0.008D,
+                        1.0F, 0.40F, 0.12F, alpha);
+                ring(out, pose, x, capY - 0.20D * scale, z, radius * 0.82D,
+                        -time * 0.006D, 0.95F, 0.82F, 0.58F, alpha / 2);
+            }
+            default -> { }
+        }
+    }
+
+    private static void ring(VertexConsumer out, PoseStack.Pose pose,
+                             double x, double y, double z, double radius,
+                             double rotation, float red, float green, float blue, int alpha) {
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+            vertex(out, pose, x + Math.cos(a0) * radius, y, z + Math.sin(a0) * radius,
+                    red, green, blue, alpha);
+            vertex(out, pose, x + Math.cos(a1) * radius, y, z + Math.sin(a1) * radius,
+                    red, green, blue, alpha);
+        }
+    }
+
+    private static void ringVertical(VertexConsumer out, PoseStack.Pose pose,
+                                     double x, double y, double z, double radius,
+                                     double rotation, float red, float green, float blue,
+                                     int alpha, boolean xyPlane) {
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+            double x0 = xyPlane ? Math.cos(a0) * radius : 0.0D;
+            double y0 = Math.sin(a0) * radius;
+            double z0 = xyPlane ? 0.0D : Math.cos(a0) * radius;
+            double x1 = xyPlane ? Math.cos(a1) * radius : 0.0D;
+            double y1 = Math.sin(a1) * radius;
+            double z1 = xyPlane ? 0.0D : Math.cos(a1) * radius;
+            vertex(out, pose, x + x0, y + y0, z + z0, red, green, blue, alpha);
+            vertex(out, pose, x + x1, y + y1, z + z1, red, green, blue, alpha);
+        }
+    }
+
+    private static void vertex(VertexConsumer out, PoseStack.Pose pose,
+                               double x, double y, double z,
+                               float red, float green, float blue, int alpha) {
+        out.addVertex(pose, (float) x, (float) y, (float) z)
+                .setColor(channel(red), channel(green), channel(blue), alpha)
+                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+    }
+
+    private static int channel(float value) {
+        return Math.max(0, Math.min(255, Math.round(value * 255.0F)));
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}

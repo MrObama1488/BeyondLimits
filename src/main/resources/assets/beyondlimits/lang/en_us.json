@@ -27,5 +27,19 @@
   "message.beyondlimits.profile.cinematic": "Selected profile: Cinematic",
   "message.beyondlimits.preview_started": "Visual effects preview started",
   "structure.beyondlimits.saved": "Scan result saved to world data.",
-  "structure.beyondlimits.report": "Structure recognized! Dimensions: %s × %s × %s. Interior volume: %s blocks. Casing blocks: %s."
+  "structure.beyondlimits.report": "Structure recognized! Dimensions: %s × %s × %s. Interior volume: %s blocks. Casing blocks: %s.",
+  "structure.beyondlimits.unloaded_chunk": "A required chunk is not loaded. Load the surrounding area and scan again.",
+  "structure.beyondlimits.outside_world": "The structure extends beyond the world's build height.",
+  "structure.beyondlimits.problem_position": "Problem location: %s, %s, %s.",
+  "structure.beyondlimits.missing_component": "A required machine component is missing",
+  "structure.beyondlimits.misplaced_component": "A machine component is in the wrong part of the structure",
+  "structure.beyondlimits.machine_scan_hint": "Machine scan: raised floor and one interior effects console required.",
+  "message.beyondlimits.preview_failed": "The VFX scene could not be started in this area",
+  "message.beyondlimits.preview_no_structure": "No saved machine structure was found for this console",
+  "message.beyondlimits.preview_unknown_profile": "The saved machine uses an unknown geometry profile. Scan it again.",
+  "message.beyondlimits.preview_unloaded": "Some machine chunks are not loaded. Load the full structure and try again.",
+  "message.beyondlimits.preview_invalid_structure": "The machine structure has changed or is damaged. Repair it and scan it again.",
+  "message.beyondlimits.preview_no_players": "No players are nearby to receive the VFX scene.",
+  "message.beyondlimits.preview_invalid_profile": "Invalid visual scene profile",
+  "message.beyondlimits.preview_cooldown": "This console is cooling down. Please wait before starting another preview."
 }
