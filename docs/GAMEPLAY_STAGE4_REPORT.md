@@ -43,4 +43,10 @@ Status: initial energy-system foundation implemented; end-to-end generation and 
 
 ## Build and QA
 
-Build status is pending the current GitHub Actions run. A successful Gradle build will confirm compilation and packaging only; it will not prove in-game generation, network balancing, or multiplayer correctness.
+- Commit: `d2cfad03c4b791240f667dc2878b33efea435db8`
+- GitHub Actions: [Gameplay core systems build #50](https://github.com/MrObama1488/BeyondLimits/actions/runs/51186089785) — **SUCCESS**.
+- Java 21 / Gradle build: passed.
+- NeoForge GameTest server: passed, including controller persistence, future-schema fallback, bounded history, per-tick receive limits and atomic operation costs.
+- Mod JAR artifact: uploaded successfully.
+
+This confirms compilation, packaging and the registered GameTest suite. It does not prove a real source-to-consumer transfer network, in-world save/reload after server restart, visual behavior, or multiplayer synchronization.
