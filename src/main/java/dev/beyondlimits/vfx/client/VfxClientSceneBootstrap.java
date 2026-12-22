@@ -17,6 +17,10 @@ import java.util.List;
         bus = EventBusSubscriber.Bus.MOD,
         value = Dist.CLIENT)
 public final class VfxClientSceneBootstrap {
+    /** Shared timing contract used to keep the plume and crown surfaces vertically aligned. */
+    public static final int SMOKE_COLUMN_START_TICK = 30;
+    public static final int SMOKE_COLUMN_DURATION_TICKS = 42;
+
     private VfxClientSceneBootstrap() {}
 
     @SubscribeEvent
@@ -30,7 +34,7 @@ public final class VfxClientSceneBootstrap {
                     new VfxPhase("shockwave", 14, 30),
                     new VfxPhase("dust_wall", 18, 34),
                     new VfxPhase("spiral", 18, 40),
-                    new VfxPhase("smoke_column", 30, 42),
+                    new VfxPhase("smoke_column", SMOKE_COLUMN_START_TICK, SMOKE_COLUMN_DURATION_TICKS),
                     new VfxPhase("mushroom_cap", 32, 40),
                     new VfxPhase("crown", 43, 29)
             ));
