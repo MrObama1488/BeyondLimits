@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Stores validated structures in the world save, independently for each machine.
+ * Stores validated structures independently so multiple machines can coexist in one world.
  */
 public final class SavedStructureData extends SavedData {
     private static final String DATA_NAME = "beyondlimits_structures";
@@ -24,7 +24,7 @@ public final class SavedStructureData extends SavedData {
     public static final SavedData.Factory<SavedStructureData> FACTORY =
             new SavedData.Factory<>(SavedStructureData::new, SavedStructureData::load, DataFixTypes.LEVEL);
 
-    // Insertion order is also recency order. Re-scanning a structure moves it to the end.
+    // Insertion order is significant: the newest scan is the final entry.
     private final Map<String, LastScan> scans = new LinkedHashMap<>();
 
     public SavedStructureData() {
@@ -60,12 +60,13 @@ public final class SavedStructureData extends SavedData {
         scans.remove(key);
         scans.put(key, scan);
         while (scans.size() > MAX_SAVED_SCANS) {
-            scans.remove(scans.keySet().iterator().next());
+            String oldest = scans.keySet().iterator().next();
+            scans.remove(oldest);
         }
         setDirty();
     }
 
-    /** Returns the most recently saved scan, retained for older callers. */
+    /** Returns the newest saved scan, retained for older callers. */
     public LastScan getLastScan() {
         LastScan latest = null;
         for (LastScan scan : scans.values()) {
@@ -75,8 +76,8 @@ public final class SavedStructureData extends SavedData {
     }
 
     /**
-     * Finds the most recently scanned structure containing the supplied block position.
-     * Dimension is part of the match so coordinates in different dimensions cannot collide.
+     * Finds the newest structure in the requested dimension whose bounds contain the position.
+     * This prevents a console from displaying another machine's scan.
      */
     public LastScan getScanContaining(String dimension, BlockPos position) {
         LastScan match = null;
@@ -95,36 +96,53 @@ public final class SavedStructureData extends SavedData {
         return match;
     }
 
-    private static String key(LastScan scan) {
-        return scan.dimension() + ":" + scan.min() + ":" + scan.max();
-    }
-
     public static SavedStructureData load(CompoundTag tag, HolderLookup.Provider registries) {
         SavedStructureData data = new SavedStructureData();
 
-        // Read the multi-structure format first.
-        if (tag.contains(KEY_SCANS, Tag.TAG_LIST)) {
-            ListTag list = tag.getList(KEY_SCANS, Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                LastScan scan = readScan(list.getCompound(i));
-                data.scans.put(key(scan), scan);
-            }
-        }
-
-        // Migrate worlds written by the previous single-scan format.
-        if (data.scans.isEmpty() && tag.contains(KEY_LAST_SCAN, Tag.TAG_COMPOUND)) {
+        // Migrate the original single-scan format before loading the multi-scan collection.
+        if (tag.contains(KEY_LAST_SCAN, Tag.TAG_COMPOUND)) {
             LastScan legacy = readScan(tag.getCompound(KEY_LAST_SCAN));
             data.scans.put(key(legacy), legacy);
         }
 
-        while (data.scans.size() > MAX_SAVED_SCANS) {
-            data.scans.remove(data.scans.keySet().iterator().next());
+        if (tag.contains(KEY_SCANS, Tag.TAG_LIST)) {
+            ListTag list = tag.getList(KEY_SCANS, Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                LastScan scan = readScan(list.getCompound(i));
+                String key = key(scan);
+                data.scans.remove(key);
+                data.scans.put(key, scan);
+                while (data.scans.size() > MAX_SAVED_SCANS) {
+                    String oldest = data.scans.keySet().iterator().next();
+                    data.scans.remove(oldest);
+                }
+            }
         }
         return data;
     }
 
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        for (LastScan scan : scans.values()) {
+            list.add(writeScan(scan));
+        }
+        tag.put(KEY_SCANS, list);
+
+        // Keep the legacy key populated for compatibility with older builds.
+        LastScan latest = getLastScan();
+        if (latest != null) {
+            tag.put(KEY_LAST_SCAN, writeScan(latest));
+        }
+        return tag;
+    }
+
+    private static String key(LastScan scan) {
+        return scan.dimension() + "|" + scan.min();
+    }
+
     private static LastScan readScan(CompoundTag scan) {
-        String profile = scan.contains("profile")
+        String profile = scan.contains("profile", Tag.TAG_STRING)
                 ? scan.getString("profile")
                 : GeometryProfile.HOLLOW_CUBOID.name();
         return new LastScan(
@@ -152,22 +170,6 @@ public final class SavedStructureData extends SavedData {
         scan.putInt("shell", lastScan.shellBlocks());
         scan.putString("profile", lastScan.profile());
         return scan;
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (LastScan scan : scans.values()) {
-            list.add(writeScan(scan));
-        }
-        tag.put(KEY_SCANS, list);
-
-        // Keep the legacy key populated for older tooling and downgrade compatibility.
-        LastScan latest = getLastScan();
-        if (latest != null) {
-            tag.put(KEY_LAST_SCAN, writeScan(latest));
-        }
-        return tag;
     }
 
     public record LastScan(
