@@ -1,5 +1,6 @@
 package dev.beyondlimits.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.beyondlimits.block.entity.EffectConsoleBlockEntity;
 import dev.beyondlimits.menu.EffectConsoleMenu;
 import net.minecraft.core.BlockPos;
@@ -19,11 +20,17 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class EffectConsoleBlock extends BaseEntityBlock {
+    public static final MapCodec<EffectConsoleBlock> CODEC = simpleCodec(EffectConsoleBlock::new);
     public static final IntegerProperty PROFILE = IntegerProperty.create("profile", 0, 2);
 
     public EffectConsoleBlock(BlockBehaviour.Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(PROFILE, 1));
+    }
+
+    @Override
+    public MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     @Override
