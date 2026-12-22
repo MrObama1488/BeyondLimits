@@ -58,9 +58,4 @@ public final class MachineEnergyBuffer {
         stored = Math.max(0, Math.min(capacity, amount));
     }
 
-    /** Changes capacity while preserving as much stored energy as can fit. */
-    public void resizeCapacity(int newCapacity) {
-        if (newCapacity < 1) throw new IllegalArgumentException("Capacity must be positive");
-        stored = Math.min(stored, newCapacity);
-    }
 }
