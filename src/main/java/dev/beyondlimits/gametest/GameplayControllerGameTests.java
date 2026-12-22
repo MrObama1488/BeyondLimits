@@ -3,6 +3,7 @@ package dev.beyondlimits.gametest;
 import dev.beyondlimits.BeyondLimits;
 import dev.beyondlimits.block.entity.EffectConsoleBlockEntity;
 import dev.beyondlimits.machine.MachineState;
+import dev.beyondlimits.machine.MachineEnergyConfig;
 import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.structure.GeometryProfile;
 import net.minecraft.core.BlockPos;
@@ -143,6 +144,36 @@ public final class GameplayControllerGameTests {
         controller.recordEvent("x".repeat(256));
         helper.assertValueEqual(controller.getRecentEvents().get(7).length(), 128,
                 "Event diagnostic strings must be length-bounded");
+        helper.succeed();
+    }
+
+
+    @GameTest(template = "empty", templateNamespace = "minecraft")
+    public static void controllerEnergyIsBoundedServerSide(GameTestHelper helper) {
+        EffectConsoleBlockEntity controller = placeController(helper);
+        helper.assertValueEqual(
+                controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK * 10, true),
+                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
+                "Energy simulation must respect the receive limit"
+        );
+        helper.assertValueEqual(controller.getStoredEnergy(), 0,
+                "Simulated energy receipt must not mutate storage");
+        helper.assertValueEqual(
+                controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK * 10, false),
+                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
+                "Committed energy receipt must respect the receive limit"
+        );
+        helper.assertValueEqual(controller.getStoredEnergy(), MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
+                "Committed energy receipt must update storage");
+        helper.assertTrue(!controller.canExtractMachineEnergy(),
+                "The Effect Console must remain an input-only network node");
+        helper.assertTrue(controller.consumeMachineEnergy(500),
+                "The controller must consume an affordable server-side energy cost");
+        helper.assertValueEqual(controller.getStoredEnergy(),
+                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK - 500,
+                "Energy consumption must be atomic and update stored energy");
+        helper.assertTrue(!controller.consumeMachineEnergy(Integer.MAX_VALUE),
+                "Unaffordable energy consumption must fail without draining storage");
         helper.succeed();
     }
 
