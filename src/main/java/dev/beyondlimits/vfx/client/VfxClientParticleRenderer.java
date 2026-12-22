@@ -50,6 +50,7 @@ public final class VfxClientParticleRenderer {
             case "crown" -> renderCrown(level, x, y, z, progress, time, density, radiusScale, random);
             case "core_bloom" -> renderCoreBloom(level, x, y, z, progress, density, radiusScale, random);
             case "shockwave" -> renderShockwave(level, x, y, z, progress, time, density, radiusScale);
+            case "dust_wall" -> renderDustWall(level, x, y, z, progress, time, density, radiusScale, random);
             case "fireball" -> renderFireball(level, x, y, z, progress, time, density, radiusScale, random);
             case "mushroom_cap" -> renderMushroomCap(level, x, y, z, progress, time, density, radiusScale, random);
             case "smoke_column" -> renderSmokeColumn(level, x, y, z, progress, time, density, radiusScale, random);
@@ -196,6 +197,35 @@ public final class VfxClientParticleRenderer {
         ring(level, WHITE, x, y + 0.10D * scale, z, radius, points, time * 0.012D, 0.018D);
         ring(level, HOT, x, y + 0.22D * scale, z, radius * 0.91D,
                 Math.max(8, points * 2 / 3), -time * 0.009D, 0.012D);
+    }
+
+
+    /**
+     * A rising annular dust curtain follows the pressure ring, adding volume
+     * and scale without changing the world or applying gameplay forces.
+     */
+    private static void renderDustWall(Level level, double x, double y, double z,
+                                       float progress, double time, double density, double scale,
+                                       RandomSource random) {
+        double eased = progress * progress * (3.0D - 2.0D * progress);
+        double radius = (0.8D + eased * 6.8D) * scale;
+        int around = count(26, density);
+        int verticalBands = density >= 1.0D ? 3 : 2;
+        for (int band = 0; band < verticalBands; band++) {
+            double bandHeight = (0.16D + band * 0.48D) * scale;
+            double bandRadius = radius * (1.0D - band * 0.025D);
+            for (int i = 0; i < around; i++) {
+                double angle = Math.PI * 2.0D * i / around + time * (0.006D + band * 0.002D);
+                double jitter = 0.92D + random.nextDouble() * 0.16D;
+                double px = x + Math.cos(angle) * bandRadius * jitter;
+                double pz = z + Math.sin(angle) * bandRadius * jitter;
+                ParticleOptions particle = band == 0 ? ParticleTypes.CLOUD
+                        : (i % 4 == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.LARGE_SMOKE);
+                level.addParticle(particle, px, y + bandHeight, pz,
+                        Math.cos(angle) * 0.014D, 0.012D + band * 0.006D,
+                        Math.sin(angle) * 0.014D);
+            }
+        }
     }
 
     /** Dense spherical fire shell with upward-biased sparks and a turbulent edge. */
