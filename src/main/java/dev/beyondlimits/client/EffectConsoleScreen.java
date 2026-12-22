@@ -48,8 +48,21 @@ public final class EffectConsoleScreen extends AbstractContainerScreen<EffectCon
         graphics.drawString(font, title, 14, 14, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.description"),
                 14, 56, 0xFFB7C8D2, false);
-        graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.quality_hint"),
-                14, 171, 0xFF9FB5C3, false);
+        if (menu.hasSavedScan()) {
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.saved_scan"), 
+                    14, 148, 0xFF83D6B0, false);
+            graphics.drawString(font, Component.translatable(
+                    "menu.beyondlimits.effect_console.dimensions",
+                    menu.getScanWidth(), menu.getScanHeight(), menu.getScanDepth()),
+                    14, 160, 0xFFE7F0F5, false);
+            graphics.drawString(font, Component.translatable(
+                    "menu.beyondlimits.effect_console.volume",
+                    menu.getScanInterior(), menu.getScanShell()),
+                    14, 172, 0xFFB7C8D2, false);
+        } else {
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.no_scan"),
+                    14, 160, 0xFF9FB5C3, false);
+        }
         Component selected = Component.translatable(
                 "menu.beyondlimits.effect_console.selected",
                 Component.translatable("menu.beyondlimits.effect_console." + PROFILE_KEYS[menu.getProfile()]));
