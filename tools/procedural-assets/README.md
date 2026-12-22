@@ -59,3 +59,23 @@ The standard-library-only validator checks model/blockstate JSON, in-namespace
 model and texture references, parent models, element bounds, face UV values,
 PNG headers, dimensions, and IHDR CRC. It does not replace Minecraft client
 loading or in-game visual acceptance.
+
+
+## Procedural VFX mask previews
+
+Generate a deterministic, dependency-free preview set:
+
+\`\`\`bash
+python tools/procedural-assets/generate_vfx_masks.py
+\`\`\`
+
+Optional controls: \`--size 128|256|512|1024\`, \`--seed INTEGER\`, and
+\`--output PATH\`. The generator creates cloud density, smoke erosion, energy
+rim, soft disc, and ember masks plus a manifest describing their channel
+semantics. The default destination is \`tools/procedural-assets/preview-output/\`.
+
+**Important:** these are preview/source outputs, not Minecraft runtime assets.
+The current VFX shader uses POSITION_COLOR, declares no samplers, and has no UV
+vertex attribute. Do not copy these PNGs into \`src/main/resources\` or claim
+they are rendered until Central Development approves and implements the
+texture/material input contract.
