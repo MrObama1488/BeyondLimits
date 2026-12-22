@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -33,6 +34,11 @@ public final class SurveyorItem extends Item {
         Level level = context.getLevel();
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
+        }
+
+        Player player = context.getPlayer();
+        if (player == null) {
+            return InteractionResult.PASS;
         }
 
         BlockPos origin = context.getClickedPos();
@@ -69,6 +75,14 @@ public final class SurveyorItem extends Item {
                         || visited.contains(next)) {
                     continue;
                 }
+
+                // Do not call getBlockState until the chunk is known to be loaded.
+                // Otherwise a scan can unexpectedly trigger synchronous chunk loads.
+                if (!level.hasChunkAt(next)) {
+                    sendFailure(player, "unloaded_chunk", next);
+                    return InteractionResult.CONSUME;
+                }
+
                 if (level.getBlockState(next).is(ModBlocks.REINFORCED_CASING.get())) {
                     visited.add(next);
                     queue.addLast(next);
@@ -77,7 +91,7 @@ public final class SurveyorItem extends Item {
         }
 
         if (visited.size() > MAX_VISITED) {
-            context.getPlayer().sendSystemMessage(Component.translatable("structure.beyondlimits.search_limit"));
+            player.sendSystemMessage(Component.translatable("structure.beyondlimits.search_limit"));
             return InteractionResult.CONSUME;
         }
 
@@ -96,7 +110,7 @@ public final class SurveyorItem extends Item {
                         result
                 );
             }
-            context.getPlayer().sendSystemMessage(Component.translatable(
+            player.sendSystemMessage(Component.translatable(
                     "structure.beyondlimits.report",
                     result.width(),
                     result.height(),
@@ -104,11 +118,22 @@ public final class SurveyorItem extends Item {
                     result.interiorVolume(),
                     result.shellBlocks()
             ));
-            context.getPlayer().sendSystemMessage(Component.translatable("structure.beyondlimits.saved"));
+            player.sendSystemMessage(Component.translatable("structure.beyondlimits.saved"));
         } else {
-            context.getPlayer().sendSystemMessage(Component.translatable(
-                    "structure.beyondlimits." + result.reason()));
+            sendFailure(player, result.reason(), result.problemPos());
         }
         return InteractionResult.CONSUME;
+    }
+
+    private static void sendFailure(Player player, String reason, BlockPos problemPos) {
+        player.sendSystemMessage(Component.translatable("structure.beyondlimits." + reason));
+        if (problemPos != null) {
+            player.sendSystemMessage(Component.translatable(
+                    "structure.beyondlimits.problem_position",
+                    problemPos.getX(),
+                    problemPos.getY(),
+                    problemPos.getZ()
+            ));
+        }
     }
 }
