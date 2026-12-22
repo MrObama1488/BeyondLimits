@@ -50,6 +50,17 @@ public final class VfxClientSceneRunner {
         }
         Optional<VfxSceneDefinition> definition = registry.find(event.sceneId());
         if (definition.isEmpty()) return Optional.empty();
+
+        // A delayed START must not occupy a bounded scene slot after its entire
+        // timeline has elapsed. Clamp future timestamps to zero elapsed; for
+        // non-negative game times, this subtraction cannot overflow.
+        long elapsedTicks = clientGameTime >= event.startGameTime()
+                ? clientGameTime - event.startGameTime()
+                : 0L;
+        if (elapsedTicks >= definition.get().timeline().durationTicks()) {
+            return Optional.empty();
+        }
+
         return scenes.start(definition.get(), event.seed(), event.startGameTime(),
                 event.dimensionId(), event.x(), event.y(), event.z());
     }
