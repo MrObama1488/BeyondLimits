@@ -85,7 +85,8 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockState(blockPos).is(ModBlocks.EFFECT_CONSOLE.get())
+        return player.level().hasChunkAt(blockPos)
+                && player.level().getBlockState(blockPos).is(ModBlocks.EFFECT_CONSOLE.get())
                 && player.position().distanceToSqr(Vec3.atCenterOf(blockPos)) <= 64.0;
     }
 }
