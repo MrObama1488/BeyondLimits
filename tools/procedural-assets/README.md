@@ -1,0 +1,48 @@
+# Beyond Limits — Automated Asset Production
+
+Blender is not part of the required toolchain. Do not ask the user to install,
+launch, or operate Blender, and do not make a build or asset-validation step depend
+on a Blender-generated intermediate.
+
+## Supported production paths
+
+| Asset | Preferred source | Deliverable |
+|---|---|---|
+| Block and item geometry | Minecraft JSON | `models/block/*.json`, `models/item/*.json` |
+| Block/item appearance | Authored or procedural PNG | `textures/block/*.png`, `textures/item/*.png` |
+| VFX masks and noise | Deterministic procedural generation | PNG, after renderer contract approval |
+| Dynamic clouds, smoke, fire, energy | Java 21 procedural geometry + GPU/GLSL | Runtime VFX renderer inputs |
+| Optional complex mesh | Tripo 3D automated generation | Validated, licensed interchange asset and automated conversion |
+
+## Automation requirements
+
+- Generate deterministic assets from checked-in source or reproducible tool jobs.
+- Keep generated outputs separate from source inputs.
+- Validate all output bytes and metadata before integration.
+- Record source, tool/version, parameters, license/provenance, hashes, and validation.
+- Fail closed on missing textures, invalid geometry, unsupported formats, or unknown
+  material semantics.
+- Do not silently substitute placeholder assets for failed production outputs.
+- No user-operated editor, manual cleanup, or Blender export step.
+
+## Tripo 3D boundary
+
+Tripo is optional, not a mandatory dependency. Use it only when a mesh materially
+benefits from generated 3D geometry and an approved automated integration path exists.
+Provider credentials must remain outside source control and chat. Paid generation
+requires explicit authorization and a spend ceiling. Generated output must be
+inspected and validated before it is admitted to the repository.
+
+## VFX ownership
+
+Dynamic volumetric-looking clouds, smoke, fire, shockwaves, and energy shells should
+be implemented as deterministic Java 21 geometry/particle systems and GPU/GLSL
+effects under the VFX runtime owner. 3D Art supplies art direction, reference
+silhouettes, static model resources, and texture sources where the shader contract
+supports them; it must not create a parallel runtime renderer.
+
+## Acceptance
+
+A resource is not complete merely because its source file exists or JSON compiles.
+Require static validation, build/integration validation, and in-game visual review.
+Report each gate separately.
