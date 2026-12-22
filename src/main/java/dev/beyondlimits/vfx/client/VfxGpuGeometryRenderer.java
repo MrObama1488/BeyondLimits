@@ -147,8 +147,65 @@ public final class VfxGpuGeometryRenderer {
                 ringRibbon(out, pose, x, capY, z, radius, 0.20D * scale,
                         time * 0.008D, 0.88F, 0.34F, 0.14F, alpha);
             }
+            case "core_bloom" -> {
+                double envelope = Math.sin(Math.PI * progress);
+                double radius = (0.55D + progress * 2.55D) * scale;
+                int alpha = (int) (92.0D * envelope * frame.quality().glowIntensity());
+                sphereShell(out, pose, x, y, z, radius,
+                        1.0F, 0.92F, 0.72F, alpha);
+                sphereShell(out, pose, x, y, z, radius * 0.68D,
+                        0.55F, 0.82F, 1.0F, alpha * 3 / 4);
+            }
+            case "fireball" -> {
+                double growth = progress * progress * (3.0D - 2.0D * progress);
+                double radius = (1.15D + growth * 3.25D) * scale;
+                int alpha = (int) (62.0D * (1.0D - progress) * frame.quality().glowIntensity());
+                sphereShell(out, pose, x, y + 0.25D * scale, z, radius,
+                        1.0F, 0.30F, 0.055F, alpha);
+                sphereShell(out, pose, x, y + 0.25D * scale, z, radius * 0.72D,
+                        1.0F, 0.78F, 0.24F, alpha * 3 / 4);
+            }
             default -> { }
         }
+    }
+
+    /** Emits a low-cost latitude/longitude shell with a soft equatorial opacity profile. */
+    private static void sphereShell(VertexConsumer out, PoseStack.Pose pose,
+                                    double x, double y, double z, double radius,
+                                    float red, float green, float blue, int alpha) {
+        if (alpha <= 0 || radius <= 0.0D) return;
+        final int longitudeSegments = 24;
+        final int latitudeSegments = 12;
+        for (int lat = 0; lat < latitudeSegments; lat++) {
+            double theta0 = Math.PI * lat / latitudeSegments;
+            double theta1 = Math.PI * (lat + 1) / latitudeSegments;
+            double band0 = Math.pow(Math.sin((theta0 + theta1) * 0.5D), 0.65D);
+            int bandAlpha = Math.max(0, Math.min(255, (int) Math.round(alpha * band0)));
+            for (int lon = 0; lon < longitudeSegments; lon++) {
+                double phi0 = Math.PI * 2.0D * lon / longitudeSegments;
+                double phi1 = Math.PI * 2.0D * (lon + 1) / longitudeSegments;
+                sphereVertex(out, pose, x, y, z, radius, theta0, phi0,
+                        red, green, blue, bandAlpha);
+                sphereVertex(out, pose, x, y, z, radius, theta1, phi0,
+                        red, green, blue, bandAlpha);
+                sphereVertex(out, pose, x, y, z, radius, theta1, phi1,
+                        red, green, blue, bandAlpha);
+                sphereVertex(out, pose, x, y, z, radius, theta0, phi1,
+                        red, green, blue, bandAlpha);
+            }
+        }
+    }
+
+    private static void sphereVertex(VertexConsumer out, PoseStack.Pose pose,
+                                     double x, double y, double z, double radius,
+                                     double theta, double phi,
+                                     float red, float green, float blue, int alpha) {
+        double sinTheta = Math.sin(theta);
+        vertex(out, pose,
+                x + radius * sinTheta * Math.cos(phi),
+                y + radius * Math.cos(theta),
+                z + radius * sinTheta * Math.sin(phi),
+                red, green, blue, alpha);
     }
 
     /** Emits a filled annular ribbon as camera-independent world-space quads. */
