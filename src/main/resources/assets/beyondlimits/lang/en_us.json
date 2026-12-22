@@ -34,5 +34,10 @@
   "structure.beyondlimits.missing_component": "A required machine component is missing",
   "structure.beyondlimits.misplaced_component": "A machine component is in the wrong part of the structure",
   "structure.beyondlimits.machine_scan_hint": "Machine scan: raised floor and one interior effects console required.",
-  "message.beyondlimits.preview_failed": "The VFX scene could not be started in this area"
+  "message.beyondlimits.preview_failed": "The VFX scene could not be started in this area",
+  "message.beyondlimits.preview_no_structure": "No saved machine structure was found for this console",
+  "message.beyondlimits.preview_unknown_profile": "The saved machine uses an unknown geometry profile. Scan it again.",
+  "message.beyondlimits.preview_unloaded": "Some machine chunks are not loaded. Load the full structure and try again.",
+  "message.beyondlimits.preview_invalid_structure": "The machine structure has changed or is damaged. Repair it and scan it again.",
+  "message.beyondlimits.preview_no_players": "No players are nearby to receive the VFX scene."
 }
