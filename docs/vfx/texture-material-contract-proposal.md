@@ -6,4 +6,4 @@ Owner: 3D Art (asset semantics); Central Development (runtime API, GPU layout, s
 
 ## 1. Current compatibility boundary
 
-The audited Central Development HEAD at this revision is `01eef7fe448651cf4dac7612460c6a26950a9550` (`Add seamless multi-scale density to procedural smoke shells`). The latest Central change introduces seamless multi-scale density in procedural smoke shells. The shader contract still has no samplers or UV attributes, so layered cloud PNG flipbooks remain offline art-review sources pending an approved texture path.
+The audited Central Development HEAD at this revision is `98319e38be4ffc66c556d32951f29802c5e020dc` (`Document VFX effect-specific material requirements`). Central Development has documented effect-specific mask roles and animation requirements, including distinct non-additive coverage for smoke/cloud and additive treatment only for explicitly emissive layers. The shader JSON still declares no samplers and only Position/Color attributes; the new silhouette previews therefore remain offline assets until a UV/sampler contract is implemented..

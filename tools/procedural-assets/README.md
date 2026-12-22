@@ -153,3 +153,18 @@ closes deterministically. This is a layered 2D density-field authoring aid, not
 true volumetric rendering. Outputs stay under
 `tools/procedural-assets/cloud-layer-preview/` and must not enter runtime
 resources until Central Development approves a UV/sampler/material contract.
+
+## Stylized cloud silhouette previews
+
+Generate a cyclic cloud crown/neck silhouette for visual composition review:
+```bash
+python tools/procedural-assets/generate_cloud_silhouette.py --size 256 --frames 24 --fps 12
+python tools/procedural-assets/test_cloud_silhouette.py
+```
+
+RGBA separates interior density, broad billow structure, fine edge breakup, and
+outer coverage. The silhouette uses a soft joined crown/neck form with deterministic
+noise deformation and a periodic phase. This is an artistic 2D mask, not a physical
+simulation or a volumetric renderer. Outputs remain in
+`tools/procedural-assets/cloud-silhouette-preview/` until the approved runtime
+texture contract is implemented.
