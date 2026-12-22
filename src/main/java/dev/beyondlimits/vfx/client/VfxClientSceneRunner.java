@@ -115,6 +115,11 @@ public final class VfxClientSceneRunner {
         return List.copyOf(frames);
     }
 
+    /** Drops all playback state when the owning client world changes or disconnects. */
+    public synchronized void reset() {
+        scenes.clear();
+    }
+
     public synchronized int activeSceneCount() {
         return scenes.activeCount();
     }
