@@ -34,5 +34,10 @@
   "structure.beyondlimits.missing_component": "Не хватает обязательного компонента установки",
   "structure.beyondlimits.misplaced_component": "Компонент установки расположен не в предназначенной для него части конструкции",
   "structure.beyondlimits.machine_scan_hint": "Сканирование установки: требуется поднятый пол и одна внутренняя консоль эффектов.",
-  "message.beyondlimits.preview_failed": "Не удалось запустить сцену VFX в этой области"
+  "message.beyondlimits.preview_failed": "Не удалось запустить сцену VFX в этой области",
+  "message.beyondlimits.preview_no_structure": "Для этой консоли не найдено сохранённой установки",
+  "message.beyondlimits.preview_unknown_profile": "Неизвестный профиль установки. Выполните сканирование повторно.",
+  "message.beyondlimits.preview_unloaded": "Некоторые чанки установки не загружены. Загрузите всю конструкцию и повторите запуск.",
+  "message.beyondlimits.preview_invalid_structure": "Конструкция установки изменилась или повреждена. Исправьте её и выполните повторное сканирование.",
+  "message.beyondlimits.preview_no_players": "Рядом нет игроков, которым можно отправить сцену VFX."
 }
