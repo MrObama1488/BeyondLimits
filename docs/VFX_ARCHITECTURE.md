@@ -54,8 +54,8 @@ The current transport adapter uses NeoForge 1.21.1 custom play payloads:
 - The packet is one compact scene-start message. Particle positions and per-frame updates remain client-simulated.
 - The Effect Console now emits one scene-start event using one of three profile-specific scene IDs; the old per-tick server particle emitter has been removed.
 - Client setup registers all three timelines. A client tick adapter advances active scenes, and a deterministic particle layer renders charge, pulse, spiral, crown, core bloom, fireball, shockwave, dust wall, smoke column and mushroom-cap layers locally.
-- LOW–ULTRA quality presets cap concurrent phase layers and a shared per-tick particle budget; every particle emission passes through the same limiter.
+- LOW–ULTRA quality presets cap concurrent phase layers and a shared per-tick particle budget; every particle emission passes through the same limiter. The particle budget uses smoothed client render time to reduce submissions during sustained frame pressure and recover gradually.
 - Camera feedback combines nearby scene impulses, interpolates between client ticks, applies distance attenuation, and clamps yaw, pitch and roll. It is cosmetic and limited to first-person view.
 - Scene playback is cleared when the client world changes; distant particle layers and dimension mismatches are culled.
 
-Cosmetic light contributions, optional post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is an integrated particle-based pass, not the final cinematic quality target. The current particle renderer is a first integrated pass, not the final cinematic quality target.
+Cosmetic light contributions, optional post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is an integrated particle-based pass, not the final cinematic quality target.
