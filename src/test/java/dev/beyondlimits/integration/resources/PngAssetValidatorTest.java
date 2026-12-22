@@ -46,7 +46,7 @@ class PngAssetValidatorTest {
     void rejectsNonRgba8ColorFormat() {
         byte[] png = minimalRgbaPng(1, 1);
         png[25] = 2;
-        rewriteChunkCrc(png, 8, 13);
+        rewriteChunkCrc(png, 12, 13);
         assertThrows(PngAssetValidator.PngValidationException.class,
                 () -> PngAssetValidator.validate(new ByteArrayInputStream(png)));
     }
