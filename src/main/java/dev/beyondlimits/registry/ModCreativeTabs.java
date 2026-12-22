@@ -17,8 +17,10 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.beyondlimits"))
                     .withTabsBefore(CreativeModeTabs.COMBAT)
                     .icon(() -> ModItems.REINFORCED_CASING.get().getDefaultInstance())
-                    .displayItems((parameters, output) ->
-                            output.accept(ModItems.REINFORCED_CASING.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.REINFORCED_CASING.get());
+                        output.accept(ModItems.SURVEYOR.get());
+                    })
                     .build());
 
     private ModCreativeTabs() {
