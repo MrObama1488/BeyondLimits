@@ -75,7 +75,7 @@ public final class VfxGpuGeometryRenderer {
         double scale = frame.quality().visualRadius()
                 * (frame.sceneId().endsWith("_2") ? 1.35D
                 : frame.sceneId().endsWith("_0") ? 0.82D : 1.0D);
-        int alpha = frame.quality().glowStrength() >= 1.0D ? 210 : 160;
+        int alpha = frame.quality().glowIntensity() >= 1.0D ? 210 : 160;
 
         switch (frame.phaseId()) {
             case "pulse" -> {
@@ -139,16 +139,16 @@ public final class VfxGpuGeometryRenderer {
     private static void ringVertical(VertexConsumer out, PoseStack.Pose pose,
                                      double x, double y, double z, double radius,
                                      double rotation, float red, float green, float blue,
-                                     int alpha, boolean xzPlane) {
+                                     int alpha, boolean xyPlane) {
         for (int i = 0; i < SEGMENTS; i++) {
             double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
             double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
-            double x0 = xzPlane ? Math.cos(a0) * radius : 0.0D;
-            double y0 = xzPlane ? 0.0D : Math.cos(a0) * radius;
-            double z0 = xzPlane ? Math.sin(a0) * radius : Math.sin(a0) * radius;
-            double x1 = xzPlane ? Math.cos(a1) * radius : 0.0D;
-            double y1 = xzPlane ? 0.0D : Math.cos(a1) * radius;
-            double z1 = xzPlane ? Math.sin(a1) * radius : Math.sin(a1) * radius;
+            double x0 = xyPlane ? Math.cos(a0) * radius : 0.0D;
+            double y0 = Math.sin(a0) * radius;
+            double z0 = xyPlane ? 0.0D : Math.cos(a0) * radius;
+            double x1 = xyPlane ? Math.cos(a1) * radius : 0.0D;
+            double y1 = Math.sin(a1) * radius;
+            double z1 = xyPlane ? 0.0D : Math.cos(a1) * radius;
             vertex(out, pose, x + x0, y + y0, z + z0, red, green, blue, alpha);
             vertex(out, pose, x + x1, y + y1, z + z1, red, green, blue, alpha);
         }
