@@ -364,15 +364,6 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
             machineId = tag.getUUID("MachineId");
         }
 
-        // Version 0 represents legacy/incomplete data written before the
-        // explicit schema marker. It is read through the same safe defaults.
-        // Never interpret fields from a newer schema we do not understand.
-        int dataVersion = Math.max(0, tag.getInt("DataVersion"));
-        if (dataVersion > DATA_VERSION) {
-            resetToSafeDefaults("machine.unsupported_data_version");
-            return;
-        }
-
         machineState = MachineState.fromSerializedName(tag.getString("MachineState"));
         lastStateReason = boundedString(tag.getString("LastStateReason"), "machine.loaded");
         // Capacity is owned by current gameplay defaults; old saves may carry
@@ -438,25 +429,6 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    private void resetToSafeDefaults(String reason) {
-        machineState = MachineState.IDLE;
-        lastStateReason = reason;
-        storedEnergy = 0;
-        energyCapacity = 100_000;
-        chargeProgress = 0;
-        operationProgress = 0;
-        cooldownUntilGameTime = 0L;
-        lastCommittedEventId = null;
-        recentEvents.clear();
-        structureValidated = false;
-        structureDimension = "";
-        structureMin = 0L;
-        structureMax = 0L;
-        structureProfile = GeometryProfile.HOLLOW_CUBOID.name();
-        structureValidatedAt = 0L;
-        installedComponents.clear();
     }
 
     private static int clamp(int value, int min, int max) {
