@@ -3,7 +3,7 @@ package dev.beyondlimits.vfx.client;
 import dev.beyondlimits.vfx.network.VfxSceneStartPayload;
 import net.minecraft.client.Minecraft;
 
-/** Client-only payload bridge. Loaded through DistExecutor from the common network handler. */
+/** Client-only payload bridge. Reached only after the common network handler verifies the physical client side. */
 public final class VfxClientPayloadHandler {
     private VfxClientPayloadHandler() {}
 
