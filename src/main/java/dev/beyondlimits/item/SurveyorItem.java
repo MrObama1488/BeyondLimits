@@ -1,6 +1,7 @@
 package dev.beyondlimits.item;
 
 import dev.beyondlimits.registry.ModBlocks;
+import dev.beyondlimits.structure.SavedStructureData;
 import dev.beyondlimits.structure.StructureScanResult;
 import dev.beyondlimits.structure.StructureValidator;
 import net.minecraft.core.BlockPos;
@@ -10,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -86,6 +88,14 @@ public final class SurveyorItem extends Item {
         );
 
         if (result.valid()) {
+            if (level instanceof ServerLevel serverLevel) {
+                SavedStructureData.get(serverLevel).saveScan(
+                        serverLevel,
+                        new BlockPos(minX, minY, minZ),
+                        new BlockPos(maxX, maxY, maxZ),
+                        result
+                );
+            }
             context.getPlayer().sendSystemMessage(Component.translatable(
                     "structure.beyondlimits.report",
                     result.width(),
