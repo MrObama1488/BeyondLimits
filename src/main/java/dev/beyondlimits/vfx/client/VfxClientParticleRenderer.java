@@ -37,25 +37,26 @@ public final class VfxClientParticleRenderer {
         double y = frame.y() + 1.0D;
         double z = frame.z();
         float progress = frame.progress();
+        double time = frame.elapsedTicks();
         RandomSource random = RandomSource.create(
                 frame.deterministicSeed() ^ ((long) frame.elapsedTicks() * 0x9E3779B97F4A7C15L));
 
         switch (frame.phaseId()) {
-            case "charge" -> renderCharge(level, x, y, z, progress, density, radiusScale, random);
-            case "pulse" -> renderPulse(level, x, y, z, progress, density, radiusScale, random);
-            case "spiral" -> renderSpiral(level, x, y, z, progress, density, radiusScale, random);
-            case "crown" -> renderCrown(level, x, y, z, progress, density, radiusScale, random);
+            case "charge" -> renderCharge(level, x, y, z, progress, time, density, radiusScale, random);
+            case "pulse" -> renderPulse(level, x, y, z, progress, time, density, radiusScale, random);
+            case "spiral" -> renderSpiral(level, x, y, z, progress, time, density, radiusScale, random);
+            case "crown" -> renderCrown(level, x, y, z, progress, time, density, radiusScale, random);
             default -> { }
         }
     }
 
     private static void renderCharge(Level level, double x, double y, double z,
-                                     float progress, double density, double scale,
+                                     float progress, double time, double density, double scale,
                                      RandomSource random) {
         double radius = (1.45D - progress * 0.85D) * scale;
-        ring(level, CYAN, x, y + 0.35D, z, radius, count(22, density), random, 0.012D);
+        ring(level, CYAN, x, y + 0.35D, z, radius, count(22, density), time * 0.035D, 0.012D);
         helix(level, BLUE, x, y + 0.35D, z, radius * 0.72D,
-                1.2D * scale, count(16, density), random);
+                1.2D * scale, count(16, density), -time * 0.055D);
         if (random.nextFloat() < 0.32F * (float) Math.min(1.0D, density)) {
             level.addParticle(ParticleTypes.END_ROD,
                     x + random.nextGaussian() * 0.22D,
@@ -66,14 +67,14 @@ public final class VfxClientParticleRenderer {
     }
 
     private static void renderPulse(Level level, double x, double y, double z,
-                                    float progress, double density, double scale,
+                                    float progress, double time, double density, double scale,
                                     RandomSource random) {
         double radius = (0.65D + progress * 5.0D) * scale;
         int points = count(30, density);
         ring(level, ParticleTypes.ELECTRIC_SPARK, x, y + progress * 0.65D, z,
-                radius, points, random, 0.018D);
+                radius, points, time * 0.028D, 0.018D);
         ring(level, CYAN, x, y + 0.12D + progress * 0.65D, z,
-                radius * 0.82D, Math.max(8, points / 2), random, 0.008D);
+                radius * 0.82D, Math.max(8, points / 2), -time * 0.021D, 0.008D);
         if (random.nextFloat() < 0.45F * (float) Math.min(1.0D, density)) {
             level.addParticle(ParticleTypes.CLOUD, x, y + 0.1D, z,
                     (random.nextDouble() - 0.5D) * 0.12D,
@@ -88,9 +89,9 @@ public final class VfxClientParticleRenderer {
         double height = (1.0D + progress * 5.8D) * scale;
         double radius = (0.42D + Math.sin(progress * Math.PI) * 0.22D) * scale;
         int points = count(24, density);
-        helix(level, HOT, x, y + height * 0.5D, z, radius, height, points, random);
+        helix(level, HOT, x, y + height * 0.5D, z, radius, height, points, time * 0.062D);
         helix(level, CYAN, x, y + height * 0.5D, z, radius * 0.66D,
-                height * 0.88D, Math.max(8, points * 2 / 3), random);
+                height * 0.88D, Math.max(8, points * 2 / 3), -time * 0.048D);
         if (random.nextFloat() < 0.55F * (float) Math.min(1.0D, density)) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
             level.addParticle(ParticleTypes.FLAME,
@@ -107,9 +108,9 @@ public final class VfxClientParticleRenderer {
         double radius = (1.0D + progress * 2.0D) * scale;
         int points = count(28, density);
         ring(level, HOT, x, y + (5.0D + progress) * scale, z,
-                radius, points, random, 0.01D);
+                radius, points, time * 0.018D, 0.01D);
         ring(level, WHITE, x, y + (5.12D + progress) * scale, z,
-                radius * 0.72D, Math.max(8, points / 2), random, 0.006D);
+                radius * 0.72D, Math.max(8, points / 2), -time * 0.026D, 0.006D);
         if (random.nextFloat() < 0.65F * (float) Math.min(1.0D, density)) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
             double spread = radius * (0.45D + random.nextDouble() * 0.4D);
@@ -123,8 +124,7 @@ public final class VfxClientParticleRenderer {
 
     private static void ring(Level level, ParticleOptions particle,
                              double x, double y, double z, double radius,
-                             int points, RandomSource random, double verticalVelocity) {
-        double rotation = random.nextDouble() * Math.PI * 2.0D;
+                             int points, double rotation, double verticalVelocity) {
         for (int i = 0; i < points; i++) {
             double angle = rotation + Math.PI * 2.0D * i / points;
             double px = x + Math.cos(angle) * radius;
@@ -137,8 +137,7 @@ public final class VfxClientParticleRenderer {
 
     private static void helix(Level level, ParticleOptions particle,
                               double x, double centerY, double z, double radius,
-                              double height, int points, RandomSource random) {
-        double rotation = random.nextDouble() * Math.PI * 2.0D;
+                              double height, int points, double rotation) {
         for (int i = 0; i < points; i++) {
             double t = i / (double) points;
             double angle = rotation + t * Math.PI * 6.0D;
