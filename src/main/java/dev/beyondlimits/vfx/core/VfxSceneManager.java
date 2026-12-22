@@ -20,9 +20,16 @@ public final class VfxSceneManager {
         this.capacity = capacity;
     }
 
-    /** Starts a scene, returning empty when the active-scene budget is exhausted. */
+    /** Starts a scene without a world-space placement (useful for pure timeline tests). */
     public synchronized Optional<Long> start(
             VfxSceneDefinition definition, long seed, long startGameTime) {
+        return start(definition, seed, startGameTime, "", 0.0D, 0.0D, 0.0D);
+    }
+
+    /** Starts a placed scene, returning empty when the active-scene budget is exhausted. */
+    public synchronized Optional<Long> start(
+            VfxSceneDefinition definition, long seed, long startGameTime,
+            String dimensionId, double x, double y, double z) {
         if (definition == null) throw new IllegalArgumentException("Scene definition must not be null");
         if (activeScenes.size() >= capacity) return Optional.empty();
 
@@ -32,7 +39,8 @@ public final class VfxSceneManager {
             handle = nextHandle++;
             if (nextHandle <= 0L) nextHandle = 1L;
         }
-        activeScenes.put(handle, new VfxSceneInstance(definition, seed, startGameTime));
+        activeScenes.put(handle, new VfxSceneInstance(
+                definition, seed, startGameTime, dimensionId, x, y, z));
         return Optional.of(handle);
     }
 
