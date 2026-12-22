@@ -37,4 +37,9 @@ public final class VfxClientRuntime {
     public static void setQuality(VfxQuality quality) {
         RUNNER.setQuality(quality);
     }
+
+    /** Clears transient scene state without rebuilding the immutable scene registry. */
+    public static void reset() {
+        RUNNER.reset();
+    }
 }
