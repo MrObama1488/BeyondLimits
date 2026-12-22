@@ -31,5 +31,6 @@
   "structure.beyondlimits.unloaded_chunk": "A required chunk is not loaded. Load the surrounding area and scan again.",
   "structure.beyondlimits.outside_world": "The structure extends beyond the world's build height.",
   "structure.beyondlimits.problem_position": "Problem location: %s, %s, %s.",
-  "structure.beyondlimits.missing_component": "A required machine component is missing"
+  "structure.beyondlimits.missing_component": "A required machine component is missing",
+  "structure.beyondlimits.misplaced_component": "A machine component is in the wrong part of the structure"
 }
