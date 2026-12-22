@@ -151,36 +151,37 @@ public final class GameplayControllerGameTests {
     @GameTest(template = "empty", templateNamespace = "minecraft")
     public static void controllerEnergyIsBoundedServerSide(GameTestHelper helper) {
         EffectConsoleBlockEntity controller = placeController(helper);
-        helper.assertValueEqual(
-                controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK * 10, true),
-                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
-                "Energy simulation must respect the receive limit"
-        );
+        int perTick = MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK;
+        helper.assertValueEqual(controller.receiveMachineEnergy(perTick * 10, true), perTick,
+                "Energy simulation must respect the receive limit");
         helper.assertValueEqual(controller.getStoredEnergy(), 0,
                 "Simulated energy receipt must not mutate storage");
-        helper.assertValueEqual(
-                controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK * 10, false),
-                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
-                "Committed energy receipt must respect the receive limit"
-        );
-        helper.assertValueEqual(controller.getStoredEnergy(), MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
+        helper.assertValueEqual(controller.receiveMachineEnergy(perTick * 10, false), perTick,
+                "Committed energy receipt must respect the receive limit");
+        helper.assertValueEqual(controller.getStoredEnergy(), perTick,
                 "Committed energy receipt must update storage");
-        controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK, false);
-        controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK, false);
-        helper.assertValueEqual(controller.getStoredEnergy(),
-                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK * 3,
-                "Repeated committed receives must accumulate without exceeding capacity");
+        helper.assertValueEqual(controller.receiveMachineEnergy(perTick, false), 0,
+                "The controller must not exceed its receive budget in one server tick");
         helper.assertTrue(!controller.canExtractMachineEnergy(),
                 "The Effect Console must remain an input-only network node");
-        helper.assertTrue(controller.consumeMachineEnergy(5_000),
-                "Operation consumption must not be restricted by network extraction throughput");
-        helper.assertValueEqual(controller.getStoredEnergy(), 1_000,
-                "Atomic operation consumption must subtract the full requested cost");
-        helper.assertTrue(!controller.consumeMachineEnergy(2_000),
-                "Unaffordable energy consumption must fail without draining storage");
-        helper.assertValueEqual(controller.getStoredEnergy(), 1_000,
-                "A failed operation cost must leave storage unchanged");
-        helper.succeed();
+
+        helper.runAfterDelay(1, () -> {
+            controller.receiveMachineEnergy(perTick, false);
+            helper.runAfterDelay(1, () -> {
+                controller.receiveMachineEnergy(perTick, false);
+                helper.assertValueEqual(controller.getStoredEnergy(), perTick * 3,
+                        "Receive budget must reset on each new server tick");
+                helper.assertTrue(controller.consumeMachineEnergy(5_000),
+                        "Operation consumption must not be restricted by network extraction throughput");
+                helper.assertValueEqual(controller.getStoredEnergy(), 1_000,
+                        "Atomic operation consumption must subtract the full requested cost");
+                helper.assertTrue(!controller.consumeMachineEnergy(2_000),
+                        "Unaffordable energy consumption must fail without draining storage");
+                helper.assertValueEqual(controller.getStoredEnergy(), 1_000,
+                        "A failed operation cost must leave storage unchanged");
+                helper.succeed();
+            });
+        });
     }
 
     private static EffectConsoleBlockEntity placeController(GameTestHelper helper) {
