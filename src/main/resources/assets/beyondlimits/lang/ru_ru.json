@@ -22,5 +22,6 @@
   "message.beyondlimits.profile.standard": "Выбран профиль: Стандарт",
   "message.beyondlimits.profile.cinematic": "Выбран профиль: Кино",
   "message.beyondlimits.preview_started": "Демонстрация визуальных эффектов запущена",
+  "structure.beyondlimits.saved": "Результат сканирования сохранён в данных мира.",
   "structure.beyondlimits.report": "Конструкция распознана! Габариты: %s × %s × %s. Внутренний объём: %s блоков. Блоков оболочки: %s."
 }
