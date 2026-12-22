@@ -90,8 +90,10 @@ public final class VfxClientParticleRenderer {
         double z = frame.z();
         float progress = frame.progress();
         double time = frame.elapsedTicks();
-        RandomSource random = RandomSource.create(
-                frame.deterministicSeed() ^ ((long) frame.elapsedTicks() * 0x9E3779B97F4A7C15L));
+        // Keep the spatial sample stable for the whole phase. Time-dependent geometry
+        // is animated explicitly below; reseeding every tick made smoke shells and
+        // particle clusters reshuffle, producing visible temporal flicker.
+        RandomSource random = RandomSource.create(frame.deterministicSeed());
 
         switch (frame.phaseId()) {
             case "charge" -> renderCharge(level, x, y, z, progress, time, density, radiusScale, random);
