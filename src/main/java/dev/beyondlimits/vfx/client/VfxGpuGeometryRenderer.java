@@ -138,9 +138,10 @@ public final class VfxGpuGeometryRenderer {
                         0.075D * scale, time * 0.028D, 0.16F, 0.72F, 1.0F, segments(frame), alpha);
             }
             case "smoke_column" -> {
-                double growth = progress * progress * (3.0D - 2.0D * progress);
-                double height = (2.0D + growth * 8.0D) * scale;
-                double baseRadius = (0.48D + growth * 0.95D) * scale;
+                double plumeProgress = smokeColumnProgress(time);
+                double growth = smoothstep(plumeProgress);
+                double height = smokeColumnHeight(plumeProgress, scale);
+                double baseRadius = smokeColumnBaseRadius(plumeProgress, scale);
                 int alpha = (int) (34.0D * (1.0D - progress * 0.22D)
                         * frame.quality().glowIntensity());
                 smokeShell(out, pose, x, y, z, height, baseRadius * 0.92D,
@@ -151,19 +152,25 @@ public final class VfxGpuGeometryRenderer {
                         time * 1.19D + 3.1D, segments(frame), 0.86F, 0.83F, 0.76F, alpha / 2);
             }
             case "mushroom_cap" -> {
-                double growth = progress * progress * (3.0D - 2.0D * progress);
-                double capY = y + (5.0D + growth * 3.2D) * scale;
+                double growth = smoothstep(progress);
+                // Both phases sample one scene-time plume curve. The cap base follows
+                // the same column height that smokeShell uses on this render frame.
+                double plumeProgress = smokeColumnProgress(time);
+                double plumeHeight = smokeColumnHeight(plumeProgress, scale);
+                double plumeRadius = smokeColumnBaseRadius(plumeProgress, scale);
+                double capY = y + plumeHeight * 0.94D;
+                double neckBottomY = y + plumeHeight * 0.72D;
                 double radius = (0.9D + growth * 4.2D) * scale;
                 int alpha = (int) (54.0D * (1.0D - progress * 0.55D)
                         * frame.quality().glowIntensity());
                 int domeAlpha = (int) (alpha * 0.72D);
-                // Bridge the plume into the underside of the crown so the two
-                // silhouettes read as one continuous rising form during overlap.
-                crownNeckShell(out, pose, x, y + 0.25D * scale, z, capY,
-                        0.56D * scale, radius * 0.64D, time, segments(frame),
+                // The connector overlaps the upper smoke plume and terminates at the
+                // crown base, avoiding a phase-progress-dependent vertical gap.
+                crownNeckShell(out, pose, x, neckBottomY, z, capY,
+                        plumeRadius * 0.78D, radius * 0.64D, time, segments(frame),
                         0.49F, 0.51F, 0.50F, Math.max(1, domeAlpha / 2));
-                crownNeckShell(out, pose, x, y + 0.28D * scale, z, capY,
-                        0.34D * scale, radius * 0.48D, time * 0.81D + 1.2D, segments(frame),
+                crownNeckShell(out, pose, x, neckBottomY + 0.04D * plumeHeight, z, capY,
+                        plumeRadius * 0.56D, radius * 0.48D, time * 0.81D + 1.2D, segments(frame),
                         0.72F, 0.62F, 0.49F, Math.max(1, domeAlpha / 3));
                 mushroomCapShell(out, pose, x, capY, z, radius, 1.18D * scale,
                         time, segments(frame), 0.72F, 0.25F, 0.12F, domeAlpha);
@@ -236,6 +243,26 @@ public final class VfxGpuGeometryRenderer {
                 vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a);
             }
         }
+    }
+
+    /** Progress is derived from the shared scene timeline, not the currently rendered phase. */
+    private static double smokeColumnProgress(double sceneElapsedTicks) {
+        double local = (sceneElapsedTicks - VfxClientSceneBootstrap.SMOKE_COLUMN_START_TICK)
+                / VfxClientSceneBootstrap.SMOKE_COLUMN_DURATION_TICKS;
+        return clamp(local, 0.0D, 1.0D);
+    }
+
+    private static double smoothstep(double value) {
+        double t = clamp(value, 0.0D, 1.0D);
+        return t * t * (3.0D - 2.0D * t);
+    }
+
+    private static double smokeColumnHeight(double progress, double scale) {
+        return (2.0D + smoothstep(progress) * 8.0D) * scale;
+    }
+
+    private static double smokeColumnBaseRadius(double progress, double scale) {
+        return (0.48D + smoothstep(progress) * 0.95D) * scale;
     }
 
     /** Stable multi-frequency angular turbulence; deterministic for a scene time. */
