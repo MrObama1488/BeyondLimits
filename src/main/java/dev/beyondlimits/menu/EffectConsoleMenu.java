@@ -16,15 +16,18 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class EffectConsoleMenu extends AbstractContainerMenu {
     private final BlockPos blockPos;
+    private final Level level;
     private final ContainerData data;
 
     public EffectConsoleMenu(int containerId, Inventory inventory, BlockPos blockPos) {
         super(ModMenus.EFFECT_CONSOLE.get(), containerId);
         this.blockPos = blockPos.immutable();
+        this.level = inventory.player.level();
         this.data = new SimpleContainerData(15);
 
         // Menu construction must not trigger a chunk load just to initialize its display data.
@@ -34,15 +37,6 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
                 this.data.set(0, state.getValue(EffectConsoleBlock.PROFILE));
             } else {
                 this.data.set(0, 1);
-            }
-
-            if (inventory.player.level().getBlockEntity(this.blockPos) instanceof EffectConsoleBlockEntity controller) {
-                data.set(7, 1);
-                data.set(8, controller.getMachineState().ordinal());
-                writeSplitInt(data, 9, controller.getStoredEnergy());
-                writeSplitInt(data, 11, controller.getEnergyCapacity());
-                data.set(13, controller.getChargeProgress());
-                data.set(14, controller.getOperationProgress());
             }
 
             if (inventory.player.level() instanceof ServerLevel serverLevel) {
@@ -62,7 +56,34 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
             // Safe defaults; stillValid() will reject interaction until the chunk is loaded.
             this.data.set(0, 1);
         }
+        syncControllerSnapshot();
         addDataSlots(data);
+    }
+
+    private void syncControllerSnapshot() {
+        if (!level.hasChunkAt(blockPos)) {
+            return;
+        }
+        if (level.getBlockEntity(blockPos) instanceof EffectConsoleBlockEntity controller) {
+            data.set(7, 1);
+            data.set(8, controller.getMachineState().ordinal());
+            writeSplitInt(data, 9, controller.getStoredEnergy());
+            writeSplitInt(data, 11, controller.getEnergyCapacity());
+            data.set(13, controller.getChargeProgress());
+            data.set(14, controller.getOperationProgress());
+        } else {
+            for (int i = 7; i < 15; i++) {
+                data.set(i, 0);
+            }
+        }
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (!level.isClientSide) {
+            syncControllerSnapshot();
+        }
+        super.broadcastChanges();
     }
 
     public int getProfile() { return data.get(0); }
