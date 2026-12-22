@@ -36,6 +36,8 @@ public final class VfxNetwork {
     /** Sends one scene-start event to one selected player, never individual particle updates. */
     public static void sendToPlayer(ServerPlayer player, VfxSceneStartEvent event) {
         if (player == null || event == null) return;
+        String playerDimension = player.serverLevel().dimension().location().toString();
+        if (!playerDimension.equals(event.dimensionId())) return;
         PacketDistributor.sendToPlayer(player, new VfxSceneStartPayload(event));
     }
 }
