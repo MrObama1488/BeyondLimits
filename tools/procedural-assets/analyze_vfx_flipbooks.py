@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import statistics
+import zlib
 from pathlib import Path
 from analyze_vfx_masks import read_rgba_png
 
@@ -82,16 +83,11 @@ def main() -> int:
             report = analyze_sequence(paths)
             report["name"] = kind
             reports.append(report)
-        except (OSError, ValueError, zlib_error()) as error:
+        except (OSError, ValueError, zlib.error) as error:
             failures.append(f"{kind}: {error}")
     status = "FAIL" if failures else ("WARN" if any(r["status"] == "WARN" for r in reports) else "PASS")
     print(json.dumps({"status": status, "sequences": reports, "failures": failures}, indent=2))
     return 1 if failures else (2 if status == "WARN" else 0)
-
-
-def zlib_error():
-    import zlib
-    return zlib.error
 
 
 if __name__ == "__main__":
