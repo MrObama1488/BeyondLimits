@@ -16,6 +16,33 @@ import org.joml.Vector3f;
  * particles and never changes blocks, entities, lighting or gameplay state.
  */
 public final class VfxClientParticleRenderer {
+    private static int remainingParticleBudget;
+
+    /**
+     * Starts one client-tick emission budget shared by every active scene and phase.
+     * This prevents overlapping showcases from multiplying particle submissions without bound.
+     */
+    public static void beginFrame(VfxQuality quality) {
+        if (quality == null) {
+            remainingParticleBudget = 0;
+            return;
+        }
+        remainingParticleBudget = switch (quality) {
+            case LOW -> 180;
+            case MEDIUM -> 420;
+            case HIGH -> 850;
+            case ULTRA -> 1400;
+        };
+    }
+
+    private static void spawn(Level level, ParticleOptions particle,
+                              double x, double y, double z,
+                              double vx, double vy, double vz) {
+        if (remainingParticleBudget <= 0) return;
+        remainingParticleBudget--;
+        spawn(level, particle, x, y, z, vx, vy, vz);
+    }
+
     private static final DustParticleOptions CYAN =
             new DustParticleOptions(new Vector3f(0.10F, 0.78F, 1.0F), 1.35F);
     private static final DustParticleOptions BLUE =
