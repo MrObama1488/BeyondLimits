@@ -96,7 +96,7 @@ public final class SavedStructureData extends SavedData {
     }
 
     private static String key(LastScan scan) {
-        return scan.dimension() + ":" + scan.min();
+        return scan.dimension() + ":" + scan.min() + ":" + scan.max();
     }
 
     public static SavedStructureData load(CompoundTag tag, HolderLookup.Provider registries) {
