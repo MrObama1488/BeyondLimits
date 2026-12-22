@@ -6,9 +6,9 @@ from pathlib import Path
 from generate_vfx_masks import fbm, clamp01, png_chunk, PNG_SIGNATURE
 
 LAYERS = (
-    {"name":"background","depth":0.78,"scale":0.78,"density":0.48,"drift":0.010,"harmonic":1,"seed_offset":101,"billows":5},
-    {"name":"midground","depth":0.48,"scale":1.00,"density":0.70,"drift":0.020,"harmonic":2,"seed_offset":307,"billows":7},
-    {"name":"foreground","depth":0.20,"scale":1.24,"density":0.88,"drift":0.032,"harmonic":3,"seed_offset":509,"billows":9},
+    {"name":"background","depth":0.78,"scale":0.96,"center_x":0.43,"center_y":0.43,"radius_x":0.47,"radius_y":0.25,"density":0.48,"drift":0.010,"harmonic":1,"seed_offset":101,"billows":5},
+    {"name":"midground","depth":0.48,"scale":1.00,"center_x":0.54,"center_y":0.49,"radius_x":0.41,"radius_y":0.29,"density":0.70,"drift":0.020,"harmonic":2,"seed_offset":307,"billows":7},
+    {"name":"foreground","depth":0.20,"scale":1.12,"center_x":0.47,"center_y":0.56,"radius_x":0.34,"radius_y":0.22,"density":0.88,"drift":0.032,"harmonic":3,"seed_offset":509,"billows":9},
 )
 
 def smoothstep(a, b, x):
@@ -22,8 +22,8 @@ def layer_pixel(u, v, size, seed, phase, layer):
     scale, harmonic, offset = layer["scale"], layer["harmonic"], layer["seed_offset"]
     du = layer["drift"]*math.sin(harmonic*phase)
     dv = layer["drift"]*0.38*math.cos(harmonic*phase+0.6)
-    su = wrap((u-0.5)/scale+0.5+du)
-    sv = wrap((v-0.48)/scale+0.48+dv)
+    su = wrap((u-layer["center_x"])/scale+0.5+du)
+    sv = wrap((v-layer["center_y"])/scale+0.47+dv)
     macro = fbm(su, sv, size, seed+offset, 4)
     medium = fbm(wrap(su+0.19), wrap(sv+0.37), size, seed+offset+43, 5)
     fine = fbm(wrap(su+0.53), wrap(sv+0.11), size, seed+offset+89, 6)
