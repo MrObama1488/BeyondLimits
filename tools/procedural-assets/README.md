@@ -79,3 +79,15 @@ The current VFX shader uses POSITION_COLOR, declares no samplers, and has no UV
 vertex attribute. Do not copy these PNGs into \`src/main/resources\` or claim
 they are rendered until Central Development approves and implements the
 texture/material input contract.
+
+## Procedural mask regression tests
+
+Run the dependency-free regression tests:
+```bash
+python tools/procedural-assets/test_vfx_masks.py
+```
+
+The tests validate RGBA8 PNG structure and chunk CRCs, grayscale channel consistency,
+opaque-alpha semantics for density/erosion/rim maps, deterministic output for a
+fixed seed, seed variation, and soft-map alpha coverage. Temporary outputs are
+created outside the repository runtime-resource tree.

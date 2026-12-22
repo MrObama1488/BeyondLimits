@@ -2,7 +2,7 @@
 """Dependency-free regression tests for generate_vfx_masks.py.
 
 Run from the repository root:
-    python -m unittest tools/procedural-assets/test_vfx_masks.py
+    python tools/procedural-assets/test_vfx_masks.py
 
 The tests use temporary directories and never write preview files into runtime assets.
 """
