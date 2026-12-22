@@ -284,8 +284,14 @@ public final class VfxClientParticleRenderer {
     private static void renderFireball(Level level, double x, double y, double z,
                                        float progress, double time, double density, double scale,
                                        RandomSource random) {
-        double radius = (0.45D + Math.sin(progress * Math.PI * 0.72D) * 2.65D) * scale;
-        int samples = count(34, density);
+        // Let the hot shell contract and lose particle density near the end of its
+        // phase. Without an envelope, the fireball kept a bright, full-density edge
+        // right up to the hand-off to the smoke-column layer.
+        double fade = 1.0D - smoothstep(0.76D, 1.0D, progress);
+        if (fade <= 0.001D) return;
+        double radius = (0.45D + Math.sin(progress * Math.PI * 0.72D) * 2.65D)
+                * scale * (0.35D + fade * 0.65D);
+        int samples = count(34, density * fade);
         for (int i = 0; i < samples; i++) {
             double u = random.nextDouble() * 2.0D - 1.0D;
             double angle = random.nextDouble() * Math.PI * 2.0D + time * 0.012D;
@@ -394,6 +400,11 @@ public final class VfxClientParticleRenderer {
                         Math.sin(angle + 0.65D) * (0.004D + layer * 0.002D));
             }
         }
+    }
+
+    private static double smoothstep(double edge0, double edge1, double value) {
+        double t = Math.max(0.0D, Math.min(1.0D, (value - edge0) / (edge1 - edge0)));
+        return t * t * (3.0D - 2.0D * t);
     }
 
     private static int count(int base, double density) {
