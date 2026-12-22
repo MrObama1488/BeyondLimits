@@ -19,4 +19,16 @@ public record StructureScanResult(
     public static StructureScanResult failure(String reason, int width, int height, int depth) {
         return new StructureScanResult(false, reason, width, height, depth, 0);
     }
+
+    /**
+     * Number of casing blocks required by the six faces of this hollow cuboid.
+     */
+    public int shellBlocks() {
+        int outerVolume = width * height * depth;
+        return Math.max(0, outerVolume - interiorVolume);
+    }
+
+    public int outerVolume() {
+        return width * height * depth;
+    }
 }
