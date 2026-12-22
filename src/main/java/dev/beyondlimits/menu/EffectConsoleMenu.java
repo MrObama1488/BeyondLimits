@@ -4,6 +4,7 @@ import dev.beyondlimits.block.EffectConsoleBlock;
 import dev.beyondlimits.client.VisualEffectShowcase;
 import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.registry.ModMenus;
+import dev.beyondlimits.structure.SavedStructureData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -22,17 +23,53 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
     public EffectConsoleMenu(int containerId, Inventory inventory, BlockPos blockPos) {
         super(ModMenus.EFFECT_CONSOLE.get(), containerId);
         this.blockPos = blockPos;
-        this.data = new SimpleContainerData(1);
+        this.data = new SimpleContainerData(7);
         if (inventory.player.level().getBlockState(blockPos).hasProperty(EffectConsoleBlock.PROFILE)) {
             this.data.set(0, inventory.player.level().getBlockState(blockPos).getValue(EffectConsoleBlock.PROFILE));
         } else {
             this.data.set(0, 1);
+        }
+
+        if (inventory.player.level() instanceof ServerLevel serverLevel) {
+            SavedStructureData.LastScan scan = SavedStructureData.get(serverLevel).getLastScan();
+            if (scan != null) {
+                data.set(1, 1);
+                data.set(2, scan.width());
+                data.set(3, scan.height());
+                data.set(4, scan.depth());
+                data.set(5, scan.interiorVolume());
+                data.set(6, scan.shellBlocks());
+            }
         }
         addDataSlots(data);
     }
 
     public int getProfile() {
         return data.get(0);
+    }
+
+    public boolean hasSavedScan() {
+        return data.get(1) != 0;
+    }
+
+    public int getScanWidth() {
+        return data.get(2);
+    }
+
+    public int getScanHeight() {
+        return data.get(3);
+    }
+
+    public int getScanDepth() {
+        return data.get(4);
+    }
+
+    public int getScanInterior() {
+        return data.get(5);
+    }
+
+    public int getScanShell() {
+        return data.get(6);
     }
 
     @Override
