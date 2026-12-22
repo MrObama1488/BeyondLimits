@@ -30,5 +30,6 @@
   "structure.beyondlimits.report": "Structure recognized! Dimensions: %s × %s × %s. Interior volume: %s blocks. Casing blocks: %s.",
   "structure.beyondlimits.unloaded_chunk": "A required chunk is not loaded. Load the surrounding area and scan again.",
   "structure.beyondlimits.outside_world": "The structure extends beyond the world's build height.",
-  "structure.beyondlimits.problem_position": "Problem location: %s, %s, %s."
+  "structure.beyondlimits.problem_position": "Problem location: %s, %s, %s.",
+  "structure.beyondlimits.missing_component": "A required machine component is missing"
 }
