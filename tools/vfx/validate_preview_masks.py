@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 import struct
 import sys
 import zlib
@@ -23,6 +24,13 @@ EXPECTED_MAPS = (
 )
 OPAQUE_MAPS = {"cloud_density", "smoke_erosion", "energy_rim"}
 ALPHA_MATCH_MAPS = {"soft_disc", "ember_mask"}
+EXPECTED_ALPHA = {
+    "cloud_density": "opaque; density is grayscale",
+    "smoke_erosion": "opaque; erosion field is grayscale",
+    "energy_rim": "opaque; rim intensity is grayscale",
+    "soft_disc": "radial falloff; grayscale and alpha carry intensity",
+    "ember_mask": "radial breakup; grayscale and alpha carry intensity",
+}
 
 
 class ValidationError(ValueError):
@@ -39,6 +47,7 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
     width = height = 0
     saw_ihdr = saw_iend = saw_idat = False
     idat_closed = False
+    stage = 0
 
     while offset < len(data):
         if offset + 12 > len(data):
@@ -67,16 +76,22 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
             if compression != 0 or filtering != 0 or interlace != 0:
                 raise ValidationError("expected standard non-interlaced PNG")
             saw_ihdr = True
+            stage = 1
         elif kind == b"IHDR":
             raise ValidationError("duplicate IHDR")
 
         if kind == b"IDAT":
-            if idat_closed:
-                raise ValidationError("IDAT chunks must be consecutive")
+            if stage not in (1, 2) or idat_closed:
+                raise ValidationError("IDAT chunks must immediately follow IHDR and be consecutive")
+            stage = 2
             saw_idat = True
             chunks.append(payload)
-        elif saw_idat and kind != b"IEND":
-            idat_closed = True
+        elif kind == b"IEND":
+            if stage != 2:
+                raise ValidationError("IEND must immediately follow the IDAT sequence")
+            stage = 3
+        else:
+            raise ValidationError(f"unsupported chunk type: {kind!r}")
 
         if kind == b"IEND":
             if length != 0:
@@ -107,8 +122,8 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
 
     for y in range(height):
         row_start = y * (stride + 1)
-        if raw[row_start] > 4:
-            raise ValidationError(f"invalid PNG row filter on row {y}")
+        if raw[row_start] != 0:
+            raise ValidationError(f"expected generator filter 0 on row {y}")
 
     return width, height, raw
 
@@ -141,8 +156,9 @@ def validate(directory: Path) -> list[str]:
     size = manifest.get("size")
     if not (isinstance(size, list) and len(size) == 2
             and all(isinstance(v, int) and not isinstance(v, bool) for v in size)
-            and size[0] == size[1] and size[0] >= 1):
-        raise ValidationError("manifest size must be [width, height] with equal positive dimensions")
+            and size[0] == size[1] and 64 <= size[0] <= 1024
+            and size[0] & (size[0] - 1) == 0):
+        raise ValidationError("manifest size must be a square power of two from 64 through 1024")
     if not isinstance(manifest.get("seed"), int) or isinstance(manifest.get("seed"), bool):
         raise ValidationError("manifest seed must be an integer")
 
@@ -151,9 +167,11 @@ def validate(directory: Path) -> list[str]:
     if maps != expected_names:
         raise ValidationError(f"manifest maps must exactly match {expected_names}")
 
+    if manifest.get("color_channels") != "neutral grayscale replicated into RGB":
+        raise ValidationError("manifest color_channels does not match the generator contract")
     alpha = manifest.get("alpha")
-    if not isinstance(alpha, dict) or set(alpha) != set(EXPECTED_MAPS):
-        raise ValidationError("manifest alpha metadata must describe all five maps")
+    if alpha != EXPECTED_ALPHA:
+        raise ValidationError("manifest alpha semantics do not match the generator contract")
 
     checked: list[str] = []
     for kind, filename in zip(EXPECTED_MAPS, expected_names):
@@ -166,7 +184,8 @@ def validate(directory: Path) -> list[str]:
                 f"{filename} dimensions are {width}x{height}, expected {size[0]}x{size[1]}"
             )
         validate_pixels(kind, raw, width, height)
-        checked.append(filename)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        checked.append(f"{filename} (sha256 {digest[:16]})")
 
     unexpected = sorted(
         p.name for p in directory.glob("*.png") if p.name not in expected_names
