@@ -2,6 +2,7 @@ package dev.beyondlimits.structure;
 
 import dev.beyondlimits.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -95,8 +96,10 @@ public final class StructureValidator {
                     }
 
                     if (matchedRule != null) {
-                        if (!matchedRule.allows(casingRequired)) {
-                            String issue = "misplaced:" + matchedRule.block().builtInRegistryHolder().key().location();
+                        if (!matchedRule.allows(
+                                casingRequired, x - minX, y - minY, z - minZ, width, height, depth
+                        )) {
+                            String issue = "misplaced:" + BuiltInRegistries.BLOCK.getKey(matchedRule.block());
                             return StructureScanResult.failure(
                                     "misplaced_component", width, height, depth, cursor,
                                     java.util.List.of(issue)
@@ -104,7 +107,7 @@ public final class StructureValidator {
                         }
                         int found = foundComponents.merge(matchedRule.block(), 1, Integer::sum);
                         if (found > matchedRule.maximumCount()) {
-                            String issue = "too_many:" + matchedRule.block().builtInRegistryHolder().key().location()
+                            String issue = "too_many:" + BuiltInRegistries.BLOCK.getKey(matchedRule.block())
                                     + "|found=" + found + "|maximum=" + matchedRule.maximumCount();
                             return StructureScanResult.failure(
                                     "too_many_components", width, height, depth, cursor,
