@@ -2,28 +2,48 @@ package dev.beyondlimits.structure;
 
 import net.minecraft.world.level.block.Block;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Immutable minimum-count requirements for machine-specific structure parts.
+ * Immutable component requirements for a machine structure.
  *
- * A required component replaces a casing/air position during validation, so
- * components can be placed in either the shell or the interior. This class
- * intentionally contains no machine-specific registry references.
+ * The map-based constructor and requiredComponents accessor are retained for
+ * source compatibility. New machine layouts should use placement-aware
+ * factories to prevent components from satisfying requirements in the wrong
+ * part of the structure.
  */
-public record StructureRequirements(Map<Block, Integer> requiredComponents) {
+public final class StructureRequirements {
     private static final StructureRequirements NONE = new StructureRequirements(Map.of());
 
-    public StructureRequirements {
+    private final Map<Block, StructureComponentRule> rules;
+
+    /**
+     * Backwards-compatible constructor: components may occupy any position.
+     */
+    public StructureRequirements(Map<Block, Integer> requiredComponents) {
         Objects.requireNonNull(requiredComponents, "requiredComponents");
-        requiredComponents = Map.copyOf(requiredComponents);
+        Map<Block, StructureComponentRule> copy = new LinkedHashMap<>();
         for (Map.Entry<Block, Integer> entry : requiredComponents.entrySet()) {
-            Objects.requireNonNull(entry.getKey(), "required component block");
-            if (entry.getValue() == null || entry.getValue() < 1) {
-                throw new IllegalArgumentException("Required component counts must be positive");
+            Block block = Objects.requireNonNull(entry.getKey(), "required component block");
+            Integer count = Objects.requireNonNull(entry.getValue(), "required component count");
+            copy.put(block, new StructureComponentRule(
+                    block, count, StructureComponentRule.Placement.ANY
+            ));
+        }
+        this.rules = Map.copyOf(copy);
+    }
+
+    private StructureRequirements(StructureComponentRule... componentRules) {
+        Map<Block, StructureComponentRule> copy = new LinkedHashMap<>();
+        for (StructureComponentRule rule : componentRules) {
+            Objects.requireNonNull(rule, "component rule");
+            if (copy.putIfAbsent(rule.block(), rule) != null) {
+                throw new IllegalArgumentException("Only one rule per component block is allowed");
             }
         }
+        this.rules = Map.copyOf(copy);
     }
 
     public static StructureRequirements none() {
@@ -31,16 +51,36 @@ public record StructureRequirements(Map<Block, Integer> requiredComponents) {
     }
 
     public static StructureRequirements of(Block block, int minimumCount) {
-        Objects.requireNonNull(block, "block");
-        if (minimumCount < 1) {
-            throw new IllegalArgumentException("minimumCount must be positive");
-        }
-        return new StructureRequirements(Map.of(block, minimumCount));
+        return requiring(block, minimumCount, StructureComponentRule.Placement.ANY);
+    }
+
+    public static StructureRequirements inCasing(Block block, int minimumCount) {
+        return requiring(block, minimumCount, StructureComponentRule.Placement.CASING);
+    }
+
+    public static StructureRequirements inInterior(Block block, int minimumCount) {
+        return requiring(block, minimumCount, StructureComponentRule.Placement.INTERIOR);
+    }
+
+    public static StructureRequirements requiring(
+            Block block, int minimumCount, StructureComponentRule.Placement placement
+    ) {
+        return new StructureRequirements(new StructureComponentRule(block, minimumCount, placement));
+    }
+
+    public Map<Block, Integer> requiredComponents() {
+        Map<Block, Integer> counts = new LinkedHashMap<>();
+        rules.forEach((block, rule) -> counts.put(block, rule.minimumCount()));
+        return Map.copyOf(counts);
+    }
+
+    public Map<Block, StructureComponentRule> rules() {
+        return rules;
     }
 
     public boolean isSatisfiedBy(Map<Block, Integer> foundComponents) {
-        for (Map.Entry<Block, Integer> requirement : requiredComponents.entrySet()) {
-            if (foundComponents.getOrDefault(requirement.getKey(), 0) < requirement.getValue()) {
+        for (StructureComponentRule rule : rules.values()) {
+            if (foundComponents.getOrDefault(rule.block(), 0) < rule.minimumCount()) {
                 return false;
             }
         }
