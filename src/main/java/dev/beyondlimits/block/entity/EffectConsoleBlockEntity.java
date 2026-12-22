@@ -119,9 +119,7 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
         if (level == null || level.isClientSide || amount <= 0 || energyBuffer.getStored() < amount) {
             return false;
         }
-        int extracted = energyBuffer.extract(amount, false);
-        if (extracted != amount) {
-            energyBuffer.receive(extracted, false);
+        if (!energyBuffer.consume(amount)) {
             return false;
         }
         setChangedAndSync();
