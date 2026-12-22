@@ -86,8 +86,10 @@ public final class VfxClientSceneRunner {
         for (VfxSceneManager.ActiveScene active : scenes.snapshot(clientGameTime)) {
             VfxSceneInstance instance = active.instance();
             float fractionalElapsed = active.elapsedTicks() + interpolation;
+            int renderedLayers = 0;
             for (VfxTimeline.ActivePhase phase : instance.definition().timeline()
                     .activeAt(fractionalElapsed)) {
+                if (renderedLayers >= quality.maxConcurrentLayers()) break;
                 long phaseSeed = mixSeed(instance.seed(), phase.phase().id().hashCode());
                 frames.add(new SceneFrame(
                         active.handle(),
@@ -101,6 +103,7 @@ public final class VfxClientSceneRunner {
                         fractionalElapsed,
                         phaseSeed,
                         quality));
+                renderedLayers++;
             }
         }
         return List.copyOf(frames);
