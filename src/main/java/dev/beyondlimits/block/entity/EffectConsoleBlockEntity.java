@@ -2,8 +2,10 @@ package dev.beyondlimits.block.entity;
 
 import dev.beyondlimits.machine.MachineState;
 import dev.beyondlimits.registry.ModBlockEntities;
+import dev.beyondlimits.structure.GeometryProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -13,7 +15,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -41,6 +45,14 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
     private UUID lastCommittedEventId;
 
     private final List<String> recentEvents = new ArrayList<>();
+
+    private boolean structureValidated;
+    private String structureDimension = "";
+    private long structureMin;
+    private long structureMax;
+    private String structureProfile = GeometryProfile.HOLLOW_CUBOID.name();
+    private long structureValidatedAt;
+    private final Map<String, Integer> installedComponents = new LinkedHashMap<>();
 
     public EffectConsoleBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.EFFECT_CONSOLE.get(), pos, blockState);
@@ -84,6 +96,120 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
 
     public List<String> getRecentEvents() {
         return List.copyOf(recentEvents);
+    }
+
+    public boolean isStructureValidated() {
+        return structureValidated;
+    }
+
+    public String getStructureDimension() {
+        return structureDimension;
+    }
+
+    public BlockPos getStructureMinPos() {
+        return structureValidated ? BlockPos.of(structureMin) : null;
+    }
+
+    public BlockPos getStructureMaxPos() {
+        return structureValidated ? BlockPos.of(structureMax) : null;
+    }
+
+    public GeometryProfile getStructureProfile() {
+        return structureValidated ? GeometryProfile.valueOf(structureProfile) : null;
+    }
+
+    public long getStructureValidatedAt() {
+        return structureValidatedAt;
+    }
+
+    public Map<String, Integer> getInstalledComponents() {
+        return Map.copyOf(installedComponents);
+    }
+
+    /**
+     * Binds this controller to a validated, loaded structure. The caller must
+     * have completed the bounded StructureValidator scan before invoking this.
+     */
+    public boolean bindValidatedStructure(
+            ServerLevel serverLevel,
+            BlockPos min,
+            BlockPos max,
+            GeometryProfile profile,
+            Map<String, Integer> componentCounts
+    ) {
+        if (serverLevel == null || serverLevel != level || serverLevel.isClientSide
+                || min == null || max == null || profile == null || componentCounts == null
+                || !contains(min, max, worldPosition)) {
+            return false;
+        }
+
+        structureDimension = serverLevel.dimension().location().toString();
+        structureMin = min.asLong();
+        structureMax = max.asLong();
+        structureProfile = profile.name();
+        structureValidatedAt = serverLevel.getGameTime();
+        structureValidated = true;
+
+        installedComponents.clear();
+        for (Map.Entry<String, Integer> entry : componentCounts.entrySet()) {
+            if (installedComponents.size() >= 32) {
+                break;
+            }
+            String id = entry.getKey();
+            Integer count = entry.getValue();
+            if (id != null && !id.isBlank() && count != null && count > 0) {
+                installedComponents.put(
+                        boundedString(id, "beyondlimits:unknown_component"),
+                        clamp(count, 0, 4096)
+                );
+            }
+        }
+
+        lastStateReason = "structure.validated";
+        setChangedAndSync();
+        return true;
+    }
+
+    public void clearStructureBinding(String reason) {
+        if (level != null && level.isClientSide) {
+            return;
+        }
+        structureValidated = false;
+        structureDimension = "";
+        structureMin = 0L;
+        structureMax = 0L;
+        structureValidatedAt = 0L;
+        installedComponents.clear();
+        lastStateReason = boundedString(reason, "structure.invalidated");
+        setChangedAndSync();
+    }
+
+    private static boolean contains(BlockPos min, BlockPos max, BlockPos pos) {
+        return pos.getX() >= min.getX() && pos.getX() <= max.getX()
+                && pos.getY() >= min.getY() && pos.getY() <= max.getY()
+                && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
+    }
+
+    private boolean hasValidSavedStructure() {
+        if (structureDimension.isBlank()) {
+            return false;
+        }
+        BlockPos min = BlockPos.of(structureMin);
+        BlockPos max = BlockPos.of(structureMax);
+        int width = max.getX() - min.getX() + 1;
+        int height = max.getY() - min.getY() + 1;
+        int depth = max.getZ() - min.getZ() + 1;
+        if (width < 3 || height < 3 || depth < 3
+                || width > 16 || height > 16 || depth > 16
+                || !contains(min, max, worldPosition)) {
+            return false;
+        }
+        try {
+            GeometryProfile.valueOf(structureProfile);
+            return true;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
     /**
@@ -131,6 +257,21 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
             eventList.add(StringTag.valueOf(event));
         }
         tag.put("RecentEvents", eventList);
+
+        tag.putBoolean("StructureValidated", structureValidated);
+        tag.putString("StructureDimension", structureDimension);
+        tag.putLong("StructureMin", structureMin);
+        tag.putLong("StructureMax", structureMax);
+        tag.putString("StructureProfile", structureProfile);
+        tag.putLong("StructureValidatedAt", structureValidatedAt);
+        ListTag componentList = new ListTag();
+        for (Map.Entry<String, Integer> entry : installedComponents.entrySet()) {
+            CompoundTag component = new CompoundTag();
+            component.putString("Id", entry.getKey());
+            component.putInt("Count", entry.getValue());
+            componentList.add(component);
+        }
+        tag.put("InstalledComponents", componentList);
     }
 
     @Override
@@ -153,6 +294,35 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
         lastCommittedEventId = tag.hasUUID("LastCommittedEventId")
                 ? tag.getUUID("LastCommittedEventId")
                 : null;
+
+        structureValidated = tag.getBoolean("StructureValidated");
+        structureDimension = boundedString(tag.getString("StructureDimension"), "");
+        structureMin = tag.getLong("StructureMin");
+        structureMax = tag.getLong("StructureMax");
+        structureProfile = boundedString(
+                tag.getString("StructureProfile"), GeometryProfile.HOLLOW_CUBOID.name()
+        );
+        structureValidatedAt = Math.max(0L, tag.getLong("StructureValidatedAt"));
+        installedComponents.clear();
+        if (tag.contains("InstalledComponents", Tag.TAG_LIST)) {
+            ListTag componentList = tag.getList("InstalledComponents", Tag.TAG_COMPOUND);
+            int limit = Math.min(componentList.size(), 32);
+            for (int i = 0; i < limit; i++) {
+                CompoundTag component = componentList.getCompound(i);
+                String id = component.getString("Id");
+                int count = component.getInt("Count");
+                if (!id.isBlank() && count > 0) {
+                    installedComponents.put(
+                            boundedString(id, "beyondlimits:unknown_component"),
+                            clamp(count, 0, 4096)
+                    );
+                }
+            }
+        }
+        if (structureValidated && !hasValidSavedStructure()) {
+            structureValidated = false;
+            installedComponents.clear();
+        }
 
         recentEvents.clear();
         if (tag.contains("RecentEvents", Tag.TAG_LIST)) {
