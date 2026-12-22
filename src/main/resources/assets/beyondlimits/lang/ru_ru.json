@@ -39,5 +39,7 @@
   "message.beyondlimits.preview_unknown_profile": "Неизвестный профиль установки. Выполните сканирование повторно.",
   "message.beyondlimits.preview_unloaded": "Некоторые чанки установки не загружены. Загрузите всю конструкцию и повторите запуск.",
   "message.beyondlimits.preview_invalid_structure": "Конструкция установки изменилась или повреждена. Исправьте её и выполните повторное сканирование.",
-  "message.beyondlimits.preview_no_players": "Рядом нет игроков, которым можно отправить сцену VFX."
+  "message.beyondlimits.preview_no_players": "Рядом нет игроков, которым можно отправить сцену VFX.",
+  "message.beyondlimits.preview_invalid_profile": "Некорректный профиль визуальной сцены",
+  "message.beyondlimits.preview_cooldown": "Консоль перезаряжается. Подождите перед следующим запуском демонстрации."
 }
