@@ -5,5 +5,8 @@
   "structure.beyondlimits.too_small": "Конструкция слишком мала",
   "structure.beyondlimits.too_large": "Конструкция слишком велика",
   "structure.beyondlimits.missing_casing": "Не хватает блоков усиленного корпуса",
-  "structure.beyondlimits.interior_not_empty": "Внутри конструкции должны быть свободные блоки"
+  "structure.beyondlimits.interior_not_empty": "Внутри конструкции должны быть свободные блоки",
+  "item.beyondlimits.surveyor": "Сканер корпуса",
+  "structure.beyondlimits.search_limit": "Слишком большая группа блоков для сканирования",
+  "structure.beyondlimits.blocks": "внутренних блоков"
 }
