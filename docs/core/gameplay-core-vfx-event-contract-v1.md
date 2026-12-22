@@ -1,5 +1,7 @@
-# Beyond Limits — Gameplay / Core / VFX Event Contract v1 (proposal)
+# Beyond Limits — Gameplay / Core / VFX Event Contract (document revision 1; proposed wire protocol v2)
 
+**Document revision:** 1 (this specification document).  
+**Wire protocol generation:** 2 (proposed incompatible network envelope; not implemented).  
 **Status:** Central integration proposal; awaiting Gameplay and VFX review.
 **Target:** Minecraft 1.21.1 / NeoForge 21.1.172 / Java 21.
 **Scope:** Server-authoritative event description and compact client synchronization.
@@ -58,7 +60,9 @@ The exact parameter set must remain small and fixed-width. Do not serialize arbi
 - STOP / CANCEL refer to the same eventId; clients ignore unknown IDs safely.
 - Payload handlers execute on the appropriate game thread and do not touch world state from arbitrary threads.
 
-## 3. Wire protocol
+## 3. Wire protocol — proposed generation 2
+
+The document revision (`1`) and the wire protocol generation (`2`) are independent version numbers. This file is revision 1 of the specification; it proposes wire generation 2 because the current v1 payload shape cannot represent the event UUID and lifecycle contract without an incompatible change.
 - Use the NeoForge payload registrar version string as the protocol generation (current branch uses "1"; proposed incompatible envelope is "2").
 - Register payload codecs on both logical sides as required by NeoForge's play protocol.
 - Keep the payload compact (target under 128 bytes before framing).
@@ -96,7 +100,7 @@ The current VfxSceneStartEvent and VfxSceneStartPayload already carry scene ID, 
 - The current client runner accepts every repeated start as a new local scene, subject only to active-scene capacity.
 - The current event validates finite coordinates but does not validate world border/build-height bounds at the server dispatch boundary.
 
-Do not independently change PR #5's payload or VFX runtime. Agree the v2 migration with both owners first.
+Do not independently change PR #5's payload or VFX runtime. Agree the proposed wire generation 2 migration with both owners first.
 
 ## 7. Migration plan
 1. Gameplay confirms the semantic trigger and parameters it needs; Gameplay remains the owner of machine validation/cooldown.
