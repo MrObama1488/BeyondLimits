@@ -323,6 +323,9 @@ public final class VfxClientParticleRenderer {
         double growth = progress * progress * (3.0D - 2.0D * progress);
         double capY = y + (5.0D + growth * 3.2D) * scale;
         double radius = (0.9D + growth * 4.2D) * scale;
+        // A shallow dome above the rim gives the cap a continuous upper mass;
+        // the lower cloud ring remains the darker, flatter underside.
+        double domeHeight = (0.55D + growth * 1.35D) * scale;
         int points = count(42, density);
         ring(level, HOT, x, capY, z, radius, points, time * 0.008D, 0.008D);
         ring(level, ParticleTypes.CLOUD, x, capY - 0.22D * scale, z,
@@ -338,9 +341,15 @@ public final class VfxClientParticleRenderer {
             double radial = radialUnit * radius * lobe;
             double edge = 1.0D - radialUnit;
             double verticalNoise = (random.nextDouble() - 0.5D) * scale;
+            double domeProfile = Math.sqrt(Math.max(0.0D, 1.0D - radialUnit * radialUnit));
+            // The center rises into a rounded crown while the rim stays thin.
+            // Low-frequency lobes break the perfect sphere without random flicker.
+            double lobeLift = 0.08D * scale
+                    * Math.sin(angle * 5.0D + time * 0.010D) * radialUnit;
             double px = x + Math.cos(angle) * radial;
             double pz = z + Math.sin(angle) * radial;
-            double py = capY + verticalNoise * (0.25D + edge * 0.75D);
+            double py = capY + domeProfile * domeHeight + lobeLift
+                    + verticalNoise * (0.12D + edge * 0.48D);
 
             // Mid-body puffs establish the silhouette; outer ash softens its edge.
             spawn(level, ParticleTypes.LARGE_SMOKE, px, py, pz,
