@@ -236,13 +236,34 @@ public final class VfxGpuGeometryRenderer {
                 double r01 = radius * taper0 * envelope0 * wobble01;
                 double r10 = radius * taper1 * envelope1 * wobble10;
                 double r11 = radius * taper1 * envelope1 * wobble11;
-                int a = Math.max(0, Math.min(255, (int) (alpha * (0.55D + 0.45D * envelope0))));
-                vertex(out, pose, x + drift0 + Math.cos(a0) * r00, y + v0 * height, z + Math.sin(a0) * r00, red, green, blue, a);
-                vertex(out, pose, x + drift0 + Math.cos(a1) * r01, y + v0 * height, z + Math.sin(a1) * r01, red, green, blue, a / 3);
-                vertex(out, pose, x + drift1 + Math.cos(a1) * r11, y + v1 * height, z + Math.sin(a1) * r11, red, green, blue, a / 3);
-                vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a);
+                int a00 = smokeAlpha(alpha, envelope0, smokeDensity(a0, v0, time));
+                int a01 = smokeAlpha(alpha, envelope0, smokeDensity(a1, v0, time));
+                int a11 = smokeAlpha(alpha, envelope1, smokeDensity(a1, v1, time));
+                int a10 = smokeAlpha(alpha, envelope1, smokeDensity(a0, v1, time));
+                vertex(out, pose, x + drift0 + Math.cos(a0) * r00, y + v0 * height, z + Math.sin(a0) * r00, red, green, blue, a00);
+                vertex(out, pose, x + drift0 + Math.cos(a1) * r01, y + v0 * height, z + Math.sin(a1) * r01, red, green, blue, a01);
+                vertex(out, pose, x + drift1 + Math.cos(a1) * r11, y + v1 * height, z + Math.sin(a1) * r11, red, green, blue, a11);
+                vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a10);
             }
         }
+    }
+
+    /**
+     * Seamless multi-scale density modulation for the procedural smoke shell.
+     * Integer angular frequencies keep the field continuous at the 0/2π seam.
+     */
+    private static double smokeDensity(double angle, double height, double time) {
+        double broad = Math.sin(angle * 2.0D + height * 5.2D - time * 0.0045D);
+        double medium = Math.sin(angle * 5.0D - height * 9.1D + time * 0.0032D);
+        double fine = Math.sin(angle * 9.0D + height * 15.0D - time * 0.0021D);
+        double billow = Math.sin(angle * 3.0D + height * 2.8D + time * 0.0017D);
+        return clamp(0.72D + broad * 0.13D + medium * 0.075D
+                + fine * 0.035D + billow * 0.045D, 0.38D, 1.0D);
+    }
+
+    private static int smokeAlpha(int baseAlpha, double envelope, double density) {
+        return Math.max(0, Math.min(255,
+                (int) Math.round(baseAlpha * (0.55D + 0.45D * envelope) * density)));
     }
 
     /** Progress is derived from the shared scene timeline, not the currently rendered phase. */
