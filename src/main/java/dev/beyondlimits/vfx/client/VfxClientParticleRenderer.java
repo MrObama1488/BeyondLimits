@@ -84,7 +84,7 @@ public final class VfxClientParticleRenderer {
     }
 
     private static void renderSpiral(Level level, double x, double y, double z,
-                                     float progress, double density, double scale,
+                                     float progress, double time, double density, double scale,
                                      RandomSource random) {
         double height = (1.0D + progress * 5.8D) * scale;
         double radius = (0.42D + Math.sin(progress * Math.PI) * 0.22D) * scale;
@@ -103,7 +103,7 @@ public final class VfxClientParticleRenderer {
     }
 
     private static void renderCrown(Level level, double x, double y, double z,
-                                    float progress, double density, double scale,
+                                    float progress, double time, double density, double scale,
                                     RandomSource random) {
         double radius = (1.0D + progress * 2.0D) * scale;
         int points = count(28, density);
