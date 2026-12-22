@@ -30,6 +30,18 @@ Gameplay must not emit particle coordinates, invoke render classes, or maintain 
 - The VFX client tick adapter clears transient scenes and GPU frames when the client world changes or disconnects. Renderer resource cleanup remains VFX runtime responsibility.
 - Gameplay does not send individual stop packets: the current VFX transport contract exposes scene start only, while client timelines own natural completion.
 
+## Automated asset-production boundary
+
+- Gameplay code consumes scene identifiers and typed event parameters only; it does not depend on Blender, external 3D editors, or manual asset conversion.
+- The current Gradle build uses the Java 21 toolchain and NeoForge ModDev plugin. No Blender installation, executable, Gradle plugin, or manual asset-export step is required by the build configuration.
+- Runtime scene rendering and procedural visual content remain owned by the VFX engine. Gameplay must not introduce an alternate asset pipeline or renderer.
+
+## Machine activation status
+
+- `EffectConsoleBlock` currently stores only the selected visual profile as a block-state property. It is not yet a stateful machine controller and has no Block Entity, energy/fuel model, operation progress, or defined activation conditions.
+- The console menu's current start action is explicitly a showcase/preview, not a completed gameplay operation. It must not be relabelled as real machine activation until the gameplay contract defines its preconditions, costs, state transitions, cancellation and completion behavior.
+- Once that contract exists, the server-side activation service will own the state transition and invoke the existing VFX adapter. The VFX engine remains presentation-only and cannot decide whether gameplay activation succeeds.
+
 ## Follow-up work
 
 1. Replace the showcase button with a gameplay event once the machine activation flow is finalized.
