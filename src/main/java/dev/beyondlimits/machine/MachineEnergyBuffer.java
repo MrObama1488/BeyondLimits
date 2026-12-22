@@ -53,9 +53,17 @@ public final class MachineEnergyBuffer {
         return extracted;
     }
 
-    /** Restores persisted energy without applying per-tick transfer limits. */
+    /** Restores persisted or transaction-refund energy without tick limits. */
     public void loadStored(int amount) {
         stored = Math.max(0, Math.min(capacity, amount));
+    }
+
+    /** Returns energy from an aborted transfer, never exceeding capacity. */
+    public int refund(int amount) {
+        if (amount <= 0) return 0;
+        int restored = Math.min(amount, getAvailableSpace());
+        stored += restored;
+        return restored;
     }
 
 }
