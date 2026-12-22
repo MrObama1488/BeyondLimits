@@ -113,6 +113,9 @@ public final class SurveyorItem extends Item {
         StructureRequirements requirements = machineMode
                 ? StructureRequirements.inInterior(ModBlocks.EFFECT_CONSOLE.get(), 1)
                 : StructureRequirements.none();
+        if (machineMode) {
+            player.sendSystemMessage(Component.translatable("structure.beyondlimits.machine_scan_hint"));
+        }
 
         StructureScanResult result = StructureValidator.scan(
                 level,
