@@ -22,10 +22,10 @@
       ],
       "faces": {
         "up": {
-          "texture": "#side"
+          "texture": "#top"
         },
         "down": {
-          "texture": "#side"
+          "texture": "#bottom"
         },
         "north": {
           "texture": "#side"
