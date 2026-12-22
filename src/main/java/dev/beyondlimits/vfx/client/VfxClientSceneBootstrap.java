@@ -22,15 +22,16 @@ public final class VfxClientSceneBootstrap {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            VfxClientRuntime.registerScene(new VfxSceneDefinition(
-                    "showcase",
-                    new VfxTimeline(List.of(
-                            new VfxPhase("charge", 0, 14),
-                            new VfxPhase("pulse", 13, 30),
-                            new VfxPhase("spiral", 18, 40),
-                            new VfxPhase("crown", 43, 29)
-                    ))
+            VfxTimeline showcaseTimeline = new VfxTimeline(List.of(
+                    new VfxPhase("charge", 0, 14),
+                    new VfxPhase("pulse", 13, 30),
+                    new VfxPhase("spiral", 18, 40),
+                    new VfxPhase("crown", 43, 29)
             ));
+            for (int profile = 0; profile <= 2; profile++) {
+                VfxClientRuntime.registerScene(new VfxSceneDefinition(
+                        "showcase_" + profile, showcaseTimeline));
+            }
             VfxClientRuntime.freezeRegistry();
         });
     }
