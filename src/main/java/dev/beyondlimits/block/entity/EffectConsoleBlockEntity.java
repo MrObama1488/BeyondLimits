@@ -3,6 +3,7 @@ package dev.beyondlimits.block.entity;
 import dev.beyondlimits.machine.MachineState;
 import dev.beyondlimits.registry.ModBlockEntities;
 import dev.beyondlimits.structure.GeometryProfile;
+import dev.beyondlimits.structure.StructureValidator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerLevel;
@@ -138,8 +139,9 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
             Map<String, Integer> componentCounts
     ) {
         if (serverLevel == null || serverLevel != level || serverLevel.isClientSide
+                || serverLevel.getBlockEntity(worldPosition) != this
                 || min == null || max == null || profile == null || componentCounts == null
-                || !contains(min, max, worldPosition)) {
+                || !isValidBounds(min, max) || !contains(min, max, worldPosition)) {
             return false;
         }
 
@@ -179,9 +181,20 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
         structureMin = 0L;
         structureMax = 0L;
         structureValidatedAt = 0L;
+        structureProfile = GeometryProfile.HOLLOW_CUBOID.name();
         installedComponents.clear();
         lastStateReason = boundedString(reason, "structure.invalidated");
         setChangedAndSync();
+    }
+
+    private static boolean isValidBounds(BlockPos min, BlockPos max) {
+        int width = max.getX() - min.getX() + 1;
+        int height = max.getY() - min.getY() + 1;
+        int depth = max.getZ() - min.getZ() + 1;
+        return width >= StructureValidator.MIN_SIZE && height >= StructureValidator.MIN_SIZE
+                && depth >= StructureValidator.MIN_SIZE
+                && width <= StructureValidator.MAX_SIZE && height <= StructureValidator.MAX_SIZE
+                && depth <= StructureValidator.MAX_SIZE;
     }
 
     private static boolean contains(BlockPos min, BlockPos max, BlockPos pos) {
@@ -196,12 +209,7 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
         }
         BlockPos min = BlockPos.of(structureMin);
         BlockPos max = BlockPos.of(structureMax);
-        int width = max.getX() - min.getX() + 1;
-        int height = max.getY() - min.getY() + 1;
-        int depth = max.getZ() - min.getZ() + 1;
-        if (width < 3 || height < 3 || depth < 3
-                || width > 16 || height > 16 || depth > 16
-                || !contains(min, max, worldPosition)) {
+        if (!isValidBounds(min, max) || !contains(min, max, worldPosition)) {
             return false;
         }
         try {
