@@ -1,9 +1,13 @@
 package dev.beyondlimits.block;
 
+import dev.beyondlimits.menu.EffectConsoleMenu;
+import dev.beyondlimits.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -12,16 +16,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/**
- * A compact, purely cosmetic profile selector. The selected profile is stored
- * in the block state, so it is saved with the world automatically.
- */
 public final class EffectConsoleBlock extends Block {
     public static final IntegerProperty PROFILE = IntegerProperty.create("profile", 0, 2);
-
-    private static final String[] PROFILE_KEYS = {
-            "subtle", "standard", "cinematic"
-    };
 
     public EffectConsoleBlock(BlockBehaviour.Properties properties) {
         super(properties);
@@ -35,21 +31,17 @@ public final class EffectConsoleBlock extends Block {
 
     @Override
     public InteractionResult useWithoutItem(
-            BlockState state,
-            Level level,
-            BlockPos pos,
-            Player player,
-            BlockHitResult hit) {
-        if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
+            BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.openMenu(
+                    new SimpleMenuProvider(
+                            (containerId, inventory, menuPlayer) ->
+                                    new EffectConsoleMenu(containerId, inventory, pos),
+                            Component.translatable("block.beyondlimits.effect_console")
+                    ),
+                    buffer -> buffer.writeBlockPos(pos)
+            );
         }
-
-        int next = (state.getValue(PROFILE) + 1) % PROFILE_KEYS.length;
-        level.setBlock(pos, state.setValue(PROFILE, next), Block.UPDATE_ALL);
-        player.displayClientMessage(
-                Component.translatable("message.beyondlimits.profile." + PROFILE_KEYS[next]),
-                true
-        );
         return InteractionResult.SUCCESS;
     }
 }
