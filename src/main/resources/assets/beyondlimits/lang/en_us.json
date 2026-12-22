@@ -11,12 +11,15 @@
   "structure.beyondlimits.search_limit": "The connected block group is too large to scan",
   "structure.beyondlimits.blocks": "interior blocks",
   "menu.beyondlimits.effect_console.title": "Visual Effects Settings",
-  "menu.beyondlimits.effect_console.description": "Choose a visual profile. Settings are saved in the world.",
+  "menu.beyondlimits.effect_console.description": "Choose the visual scene profile.",
   "menu.beyondlimits.effect_console.subtle": "Subtle",
   "menu.beyondlimits.effect_console.standard": "Standard",
   "menu.beyondlimits.effect_console.cinematic": "Cinematic",
-  "menu.beyondlimits.effect_console.selected": "Current profile: %s",
-  "message.beyondlimits.profile.subtle": "Effects profile: Subtle",
-  "message.beyondlimits.profile.standard": "Effects profile: Standard",
-  "message.beyondlimits.profile.cinematic": "Effects profile: Cinematic"
+  "menu.beyondlimits.effect_console.preview": "PLAY EFFECT PREVIEW",
+  "menu.beyondlimits.effect_console.quality_hint": "Layers: light, smoke, sparks and three particle rings.",
+  "menu.beyondlimits.effect_console.selected": "Active profile: %s",
+  "message.beyondlimits.profile.subtle": "Selected profile: Subtle",
+  "message.beyondlimits.profile.standard": "Selected profile: Standard",
+  "message.beyondlimits.profile.cinematic": "Selected profile: Cinematic",
+  "message.beyondlimits.preview_started": "Visual effects preview started"
 }
