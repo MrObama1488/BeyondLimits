@@ -67,8 +67,8 @@ public final class SavedStructureData extends SavedData {
         if (lastScan != null) {
             CompoundTag scan = new CompoundTag();
             scan.putString("dimension", lastScan.dimension());
-            scan.putLong("min", lastScan.min().asLong());
-            scan.putLong("max", lastScan.max().asLong());
+            scan.putLong("min", lastScan.min());
+            scan.putLong("max", lastScan.max());
             scan.putInt("width", lastScan.width());
             scan.putInt("height", lastScan.height());
             scan.putInt("depth", lastScan.depth());
