@@ -33,5 +33,6 @@
   "structure.beyondlimits.problem_position": "Problem location: %s, %s, %s.",
   "structure.beyondlimits.missing_component": "A required machine component is missing",
   "structure.beyondlimits.misplaced_component": "A machine component is in the wrong part of the structure",
-  "structure.beyondlimits.machine_scan_hint": "Machine scan: raised floor and one interior effects console required."
+  "structure.beyondlimits.machine_scan_hint": "Machine scan: raised floor and one interior effects console required.",
+  "message.beyondlimits.preview_failed": "The VFX scene could not be started in this area"
 }
