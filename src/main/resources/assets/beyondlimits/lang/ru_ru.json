@@ -11,12 +11,15 @@
   "structure.beyondlimits.search_limit": "Слишком большая группа блоков для сканирования",
   "structure.beyondlimits.blocks": "внутренних блоков",
   "menu.beyondlimits.effect_console.title": "Настройки визуальных эффектов",
-  "menu.beyondlimits.effect_console.description": "Выберите визуальный профиль. Настройки сохраняются в мире.",
+  "menu.beyondlimits.effect_console.description": "Выберите визуальный профиль сцены.",
   "menu.beyondlimits.effect_console.subtle": "Мягкий",
-  "menu.beyondlimits.effect_console.standard": "Стандартный",
-  "menu.beyondlimits.effect_console.cinematic": "Кинематографичный",
-  "menu.beyondlimits.effect_console.selected": "Текущий профиль: %s",
-  "message.beyondlimits.profile.subtle": "Профиль эффектов: Мягкий",
-  "message.beyondlimits.profile.standard": "Профиль эффектов: Стандартный",
-  "message.beyondlimits.profile.cinematic": "Профиль эффектов: Кинематографичный"
+  "menu.beyondlimits.effect_console.standard": "Стандарт",
+  "menu.beyondlimits.effect_console.cinematic": "Кино",
+  "menu.beyondlimits.effect_console.preview": "ЗАПУСТИТЬ ДЕМОНСТРАЦИЮ",
+  "menu.beyondlimits.effect_console.quality_hint": "Слои: свет, дым, искры и три кольца частиц.",
+  "menu.beyondlimits.effect_console.selected": "Активный профиль: %s",
+  "message.beyondlimits.profile.subtle": "Выбран профиль: Мягкий",
+  "message.beyondlimits.profile.standard": "Выбран профиль: Стандарт",
+  "message.beyondlimits.profile.cinematic": "Выбран профиль: Кино",
+  "message.beyondlimits.preview_started": "Демонстрация визуальных эффектов запущена"
 }
