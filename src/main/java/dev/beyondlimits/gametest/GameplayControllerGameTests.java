@@ -165,15 +165,21 @@ public final class GameplayControllerGameTests {
         );
         helper.assertValueEqual(controller.getStoredEnergy(), MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
                 "Committed energy receipt must update storage");
+        controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK, false);
+        controller.receiveMachineEnergy(MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK, false);
+        helper.assertValueEqual(controller.getStoredEnergy(),
+                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK * 3,
+                "Repeated committed receives must accumulate without exceeding capacity");
         helper.assertTrue(!controller.canExtractMachineEnergy(),
                 "The Effect Console must remain an input-only network node");
-        helper.assertTrue(controller.consumeMachineEnergy(500),
-                "The controller must consume an affordable server-side energy cost");
-        helper.assertValueEqual(controller.getStoredEnergy(),
-                MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK - 500,
-                "Energy consumption must be atomic and update stored energy");
-        helper.assertTrue(!controller.consumeMachineEnergy(Integer.MAX_VALUE),
+        helper.assertTrue(controller.consumeMachineEnergy(5_000),
+                "Operation consumption must not be restricted by network extraction throughput");
+        helper.assertValueEqual(controller.getStoredEnergy(), 1_000,
+                "Atomic operation consumption must subtract the full requested cost");
+        helper.assertTrue(!controller.consumeMachineEnergy(2_000),
                 "Unaffordable energy consumption must fail without draining storage");
+        helper.assertValueEqual(controller.getStoredEnergy(), 1_000,
+                "A failed operation cost must leave storage unchanged");
         helper.succeed();
     }
 
