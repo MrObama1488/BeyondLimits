@@ -138,7 +138,7 @@ public final class SavedStructureData extends SavedData {
     }
 
     private static String key(LastScan scan) {
-        return scan.dimension() + "|" + scan.min();
+        return scan.dimension() + "|" + scan.min() + "|" + scan.max();
     }
 
     private static LastScan readScan(CompoundTag scan) {
