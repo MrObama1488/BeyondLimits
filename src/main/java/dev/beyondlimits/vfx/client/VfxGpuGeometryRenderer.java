@@ -219,18 +219,10 @@ public final class VfxGpuGeometryRenderer {
             for (int i = 0; i < segments; i++) {
                 double a0 = Math.PI * 2.0D * i / segments;
                 double a1 = Math.PI * 2.0D * (i + 1) / segments;
-                double wobble00 = 1.0D
-                        + 0.10D * Math.sin(a0 * 3.0D + time * 0.021D + v0 * 8.0D)
-                        + 0.045D * Math.sin(a0 * 7.0D - time * 0.013D + v0 * 15.0D);
-                double wobble01 = 1.0D
-                        + 0.10D * Math.sin(a1 * 3.0D + time * 0.021D + v0 * 8.0D)
-                        + 0.045D * Math.sin(a1 * 7.0D - time * 0.013D + v0 * 15.0D);
-                double wobble10 = 1.0D
-                        + 0.10D * Math.sin(a0 * 3.0D + time * 0.021D + v1 * 8.0D)
-                        + 0.045D * Math.sin(a0 * 7.0D - time * 0.013D + v1 * 15.0D);
-                double wobble11 = 1.0D
-                        + 0.10D * Math.sin(a1 * 3.0D + time * 0.021D + v1 * 8.0D)
-                        + 0.045D * Math.sin(a1 * 7.0D - time * 0.013D + v1 * 15.0D);
+                double wobble00 = smokeTurbulence(a0, v0, time);
+                double wobble01 = smokeTurbulence(a1, v0, time);
+                double wobble10 = smokeTurbulence(a0, v1, time);
+                double wobble11 = smokeTurbulence(a1, v1, time);
                 double drift0 = Math.sin(time * 0.012D + v0 * 4.0D) * radius * 0.12D;
                 double drift1 = Math.sin(time * 0.012D + v1 * 4.0D) * radius * 0.12D;
                 double r00 = radius * taper0 * envelope0 * wobble00;
@@ -244,6 +236,15 @@ public final class VfxGpuGeometryRenderer {
                 vertex(out, pose, x + drift1 + Math.cos(a0) * r10, y + v1 * height, z + Math.sin(a0) * r10, red, green, blue, a);
             }
         }
+    }
+
+    /** Stable multi-frequency angular turbulence; deterministic for a scene time. */
+    private static double smokeTurbulence(double angle, double height, double time) {
+        return 1.0D
+                + 0.105D * Math.sin(angle * 3.0D + time * 0.021D + height * 8.0D)
+                + 0.048D * Math.sin(angle * 7.0D - time * 0.013D + height * 15.0D)
+                + 0.026D * Math.sin(angle * 11.0D + time * 0.008D - height * 21.0D)
+                + 0.014D * Math.sin(angle * 17.0D - time * 0.005D + height * 29.0D);
     }
 
     /**
@@ -335,9 +336,12 @@ public final class VfxGpuGeometryRenderer {
                                    double radius, double domeHeight,
                                    double radial, double angle, double time,
                                    float red, float green, float blue, int alpha) {
-        double lobe = 1.0D
-                + 0.075D * Math.sin(angle * 5.0D + time * 0.012D)
-                + 0.035D * Math.sin(angle * 9.0D - time * 0.008D + radial * 3.0D);
+        double edgeWeight = Math.pow(radial, 1.7D);
+        double lobe = 1.0D + edgeWeight * (
+                0.075D * Math.sin(angle * 5.0D + time * 0.012D)
+                + 0.035D * Math.sin(angle * 9.0D - time * 0.008D + radial * 3.0D)
+                + 0.022D * Math.sin(angle * 13.0D + time * 0.006D + radial * 8.0D)
+                + 0.014D * Math.sin(angle * 19.0D - time * 0.004D + radial * 11.0D));
         double radialUnit = Math.min(0.999D, radial);
         double dome = Math.sqrt(Math.max(0.0D, 1.0D - radialUnit * radialUnit));
         double travellingFold = 0.035D * Math.sin(angle * 4.0D - time * 0.015D + radial * 5.0D)
