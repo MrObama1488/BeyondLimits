@@ -23,6 +23,9 @@ Status: initial energy-system foundation implemented; end-to-end generation and 
 - `src/main/java/dev/beyondlimits/machine/MachineEnergyConfig.java`
 - `src/main/java/dev/beyondlimits/machine/EnergyTransferService.java`
 - `src/main/java/dev/beyondlimits/block/entity/EffectConsoleBlockEntity.java`
+- `src/main/java/dev/beyondlimits/gametest/GameplayControllerGameTests.java`
+- `src/main/resources/data/beyondlimits/structure/empty.nbt`
+- `build.gradle` (GameTest server namespace configuration)
 
 ## Explicitly not implemented yet
 
@@ -43,10 +46,11 @@ Status: initial energy-system foundation implemented; end-to-end generation and 
 
 ## Build and QA
 
-- Commit: `d2cfad03c4b791240f667dc2878b33efea435db8`
-- GitHub Actions: [Gameplay core systems build #50](https://github.com/MrObama1488/BeyondLimits/actions/runs/51186089785) — **SUCCESS**.
+- Commit: `0177a888f99e4b5af52c35fb3cf1edcc44ce07a8`
+- GitHub Actions: [Gameplay core systems build #55](https://github.com/MrObama1488/BeyondLimits/actions/runs/51187381161) — **SUCCESS**.
 - Java 21 / Gradle build: passed.
-- NeoForge GameTest server: passed, including controller persistence, future-schema fallback, bounded history, per-tick receive limits and atomic operation costs.
+- NeoForge GameTest server: **all 6 required tests passed**. The log confirms the test batch ran and completed; it is not a no-tests false positive.
+- Covered: controller defaults, structure binding NBT round-trip, invalid binding rejection, future-schema fallback, bounded event history, per-tick receive budget reset, energy simulation and atomic operation costs.
 - Mod JAR artifact: uploaded successfully.
 
-This confirms compilation, packaging and the registered GameTest suite. It does not prove a real source-to-consumer transfer network, in-world save/reload after server restart, visual behavior, or multiplayer synchronization.
+This confirms compilation, packaging and six registered runtime GameTests. It does not prove a real source-to-consumer transfer network, an actual server restart/reload cycle, visual behavior, or multiplayer synchronization.
