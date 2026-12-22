@@ -1,10 +1,12 @@
 package dev.beyondlimits.menu;
 
 import dev.beyondlimits.block.EffectConsoleBlock;
+import dev.beyondlimits.client.VisualEffectShowcase;
 import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.registry.ModMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -35,27 +37,24 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int buttonId) {
-        if (buttonId < 0 || buttonId > 2 || !stillValid(player)) {
-            return false;
-        }
-        if (player.level().isClientSide) {
+        if (buttonId < 0 || buttonId > 3 || !stillValid(player)) return false;
+        if (player.level().isClientSide) return true;
+        var state = player.level().getBlockState(blockPos);
+        if (!state.is(ModBlocks.EFFECT_CONSOLE.get())) return false;
+
+        if (buttonId == 3) {
+            if (player.level() instanceof ServerLevel serverLevel) {
+                VisualEffectShowcase.play(serverLevel, blockPos, getProfile());
+                player.displayClientMessage(Component.translatable("message.beyondlimits.preview_started"), true);
+            }
             return true;
         }
-        var state = player.level().getBlockState(blockPos);
-        if (!state.hasProperty(EffectConsoleBlock.PROFILE)) {
-            return false;
-        }
-        player.level().setBlock(
-                blockPos,
-                state.setValue(EffectConsoleBlock.PROFILE, buttonId),
-                3
-        );
+
+        if (!state.hasProperty(EffectConsoleBlock.PROFILE)) return false;
+        player.level().setBlock(blockPos, state.setValue(EffectConsoleBlock.PROFILE, buttonId), 3);
         data.set(0, buttonId);
         String[] keys = {"subtle", "standard", "cinematic"};
-        player.displayClientMessage(
-                Component.translatable("message.beyondlimits.profile." + keys[buttonId]),
-                true
-        );
+        player.displayClientMessage(Component.translatable("message.beyondlimits.profile." + keys[buttonId]), true);
         return true;
     }
 
