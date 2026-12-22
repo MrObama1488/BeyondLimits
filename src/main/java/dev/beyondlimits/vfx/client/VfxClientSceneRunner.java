@@ -47,7 +47,10 @@ public final class VfxClientSceneRunner {
                 || !event.dimensionId().equals(currentDimensionId)) {
             return Optional.empty();
         }
-        return play(event.sceneId(), event.seed(), event.startGameTime());
+        Optional<VfxSceneDefinition> definition = registry.find(event.sceneId());
+        if (definition.isEmpty()) return Optional.empty();
+        return scenes.start(definition.get(), event.seed(), event.startGameTime(),
+                event.dimensionId(), event.x(), event.y(), event.z());
     }
 
     public synchronized boolean stop(long handle) {
@@ -89,6 +92,10 @@ public final class VfxClientSceneRunner {
                 frames.add(new SceneFrame(
                         active.handle(),
                         instance.definition().id(),
+                        instance.dimensionId(),
+                        instance.x(),
+                        instance.y(),
+                        instance.z(),
                         phase.phase().id(),
                         phase.progress(),
                         fractionalElapsed,
@@ -116,6 +123,10 @@ public final class VfxClientSceneRunner {
     public record SceneFrame(
             long handle,
             String sceneId,
+            String dimensionId,
+            double x,
+            double y,
+            double z,
             String phaseId,
             float progress,
             float elapsedTicks,
