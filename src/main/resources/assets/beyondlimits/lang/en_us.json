@@ -39,5 +39,7 @@
   "message.beyondlimits.preview_unknown_profile": "The saved machine uses an unknown geometry profile. Scan it again.",
   "message.beyondlimits.preview_unloaded": "Some machine chunks are not loaded. Load the full structure and try again.",
   "message.beyondlimits.preview_invalid_structure": "The machine structure has changed or is damaged. Repair it and scan it again.",
-  "message.beyondlimits.preview_no_players": "No players are nearby to receive the VFX scene."
+  "message.beyondlimits.preview_no_players": "No players are nearby to receive the VFX scene.",
+  "message.beyondlimits.preview_invalid_profile": "Invalid visual scene profile",
+  "message.beyondlimits.preview_cooldown": "This console is cooling down. Please wait before starting another preview."
 }
