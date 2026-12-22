@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for stylized cloud silhouette masks."""
 import unittest
+import math
 from generate_cloud_silhouette import render, silhouette_fields
 
 
@@ -26,5 +27,4 @@ class CloudSilhouetteTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    import math
     unittest.main()
