@@ -69,6 +69,11 @@ public final class VfxSceneManager {
         return List.copyOf(snapshot);
     }
 
+    /** Immediately removes every active scene, used when the client world is replaced. */
+    public synchronized void clear() {
+        activeScenes.clear();
+    }
+
     public synchronized int activeCount() {
         return activeScenes.size();
     }
