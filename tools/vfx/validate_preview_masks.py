@@ -69,8 +69,8 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
             width, height, depth, color, compression, filtering, interlace = struct.unpack(
                 ">IIBBBBB", payload
             )
-            if width < 1 or height < 1:
-                raise ValidationError("zero-sized image")
+            if width < 1 or height < 1 or width > 1024 or height > 1024:
+                raise ValidationError("image dimensions must be between 1 and 1024 pixels")
             if depth != 8 or color != 6:
                 raise ValidationError("expected 8-bit RGBA PNG")
             if compression != 0 or filtering != 0 or interlace != 0:
@@ -80,7 +80,9 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
         elif kind == b"IHDR":
             raise ValidationError("duplicate IHDR")
 
-        if kind == b"IDAT":
+        if kind == b"IHDR":
+            pass  # The first-chunk and duplicate checks above already validate IHDR.
+        elif kind == b"IDAT":
             if stage not in (1, 2) or idat_closed:
                 raise ValidationError("IDAT chunks must immediately follow IHDR and be consecutive")
             stage = 2
@@ -107,14 +109,15 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
         raise ValidationError("trailing bytes after IEND")
 
     compressed = b"".join(chunks)
+    stride = width * 4
+    expected_length = height * (stride + 1)
     decoder = zlib.decompressobj()
-    raw = decoder.decompress(compressed)
+    raw = decoder.decompress(compressed, expected_length + 1)
+    if len(raw) > expected_length or decoder.unconsumed_tail:
+        raise ValidationError("decompressed image exceeds declared dimensions")
     raw += decoder.flush()
     if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
         raise ValidationError("invalid or incomplete compressed image stream")
-
-    stride = width * 4
-    expected_length = height * (stride + 1)
     if len(raw) != expected_length:
         raise ValidationError(
             f"decoded data length mismatch: expected {expected_length}, got {len(raw)}"
