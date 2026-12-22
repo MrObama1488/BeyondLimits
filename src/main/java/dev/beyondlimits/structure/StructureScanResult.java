@@ -3,7 +3,7 @@ package dev.beyondlimits.structure;
 import net.minecraft.core.BlockPos;
 
 /**
- * Immutable result of a reinforced-casing structure scan.
+ * Immutable result of a structure scan.
  *
  * problemPos is null for successful scans and for failures that are not tied
  * to one specific block (for example, invalid overall dimensions).
@@ -17,10 +17,6 @@ public record StructureScanResult(
         int interiorVolume,
         BlockPos problemPos
 ) {
-    /**
-     * Retains the original constructor shape for callers compiled against the
-     * previous result model.
-     */
     public StructureScanResult(
             boolean valid,
             String reason,
@@ -33,8 +29,21 @@ public record StructureScanResult(
     }
 
     public static StructureScanResult success(int width, int height, int depth) {
-        int volume = Math.max(0, width - 2) * Math.max(0, height - 2) * Math.max(0, depth - 2);
-        return new StructureScanResult(true, "valid", width, height, depth, volume, null);
+        int hollowInterior = Math.max(0, width - 2)
+                * Math.max(0, height - 2)
+                * Math.max(0, depth - 2);
+        return success(width, height, depth, hollowInterior);
+    }
+
+    public static StructureScanResult success(
+            int width,
+            int height,
+            int depth,
+            int interiorVolume
+    ) {
+        return new StructureScanResult(
+                true, "valid", width, height, depth, Math.max(0, interiorVolume), null
+        );
     }
 
     public static StructureScanResult failure(String reason, int width, int height, int depth) {
@@ -52,12 +61,9 @@ public record StructureScanResult(
                 problemPos == null ? null : problemPos.immutable());
     }
 
-    /**
-     * Number of casing blocks required by the six faces of this hollow cuboid.
-     */
+    /** Number of casing blocks required by the selected structure profile. */
     public int shellBlocks() {
-        int outerVolume = width * height * depth;
-        return Math.max(0, outerVolume - interiorVolume);
+        return Math.max(0, outerVolume() - interiorVolume);
     }
 
     public int outerVolume() {
