@@ -53,4 +53,4 @@ The current transport adapter uses NeoForge 1.21.1 custom play payloads:
 - The client-only bridge is reached only after checking the physical distribution; the common network class does not import Minecraft client classes.
 - The packet is one compact scene-start message. Particle positions and per-frame updates remain client-simulated.
 
-The client runtime exposes scene registration and immutable render-frame collection. Until the showcase migration registers concrete scene definitions and a renderer consumes those frames, the network foundation does not create visible particles by itself.
+The client runtime now registers a built-in `showcase` timeline during client setup. A client tick adapter advances active scenes, and a deterministic particle layer renders the `charge`, `pulse`, `spiral` and `crown` phases locally. LOW–ULTRA quality presets also cap concurrent phase layers and particle density. The scene-start transport is ready, but the existing Effect Console has not yet been switched to emit the new `showcase` event; until that migration is completed, the new renderer remains dormant and the legacy showcase remains in use.
