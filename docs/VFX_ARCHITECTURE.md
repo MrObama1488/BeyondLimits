@@ -32,7 +32,7 @@ VfxQuality provides LOW, MEDIUM, HIGH and ULTRA visual budgets. The client may r
 2. Add a scene definition and client-side scene runner.
 3. Add a compact server-to-client scene-start packet and audience tracking.
 4. Migrate the current showcase to the new timeline without changing its console UI. (Completed for particle playback.)
-5. Add camera feedback, cosmetic light contributions and optional post-processing.
+5. Add bounded camera feedback and cosmetic light contributions; optional post-processing remains planned.
 6. Profile packet volume, client frame time and server tick time in client and dedicated-server runs.
 
 ## Constraints
@@ -53,7 +53,9 @@ The current transport adapter uses NeoForge 1.21.1 custom play payloads:
 - The client-only bridge is reached only after checking the physical distribution; the common network class does not import Minecraft client classes.
 - The packet is one compact scene-start message. Particle positions and per-frame updates remain client-simulated.
 - The Effect Console now emits one scene-start event using one of three profile-specific scene IDs; the old per-tick server particle emitter has been removed.
-- Client setup registers all three timelines. A client tick adapter advances active scenes, and a deterministic particle layer renders the `charge`, `pulse`, `spiral` and `crown` phases locally.
-- LOW–ULTRA quality presets cap concurrent phase layers and particle density; profile selection also scales the scene's visual radius and density.
+- Client setup registers all three timelines. A client tick adapter advances active scenes, and a deterministic particle layer renders charge, pulse, spiral, crown, core bloom, fireball, shockwave, dust wall, smoke column and mushroom-cap layers locally.
+- LOW–ULTRA quality presets cap concurrent phase layers and a shared per-tick particle budget; every particle emission passes through the same limiter.
+- Camera feedback combines nearby scene impulses, interpolates between client ticks, applies distance attenuation, and clamps yaw, pitch and roll. It is cosmetic and limited to first-person view.
+- Scene playback is cleared when the client world changes; distant particle layers and dimension mismatches are culled.
 
-Camera shake, dynamic light contributions, post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is a first integrated pass, not the final cinematic quality target.
+Cosmetic light contributions, optional post-processing, adaptive frame-time budgeting and in-game visual profiling remain future work. The current particle renderer is an integrated particle-based pass, not the final cinematic quality target. The current particle renderer is a first integrated pass, not the final cinematic quality target.
