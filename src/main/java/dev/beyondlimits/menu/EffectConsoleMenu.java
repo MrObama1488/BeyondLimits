@@ -31,7 +31,9 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
         }
 
         if (inventory.player.level() instanceof ServerLevel serverLevel) {
-            SavedStructureData.LastScan scan = SavedStructureData.get(serverLevel).getLastScan();
+            String dimension = serverLevel.dimension().location().toString();
+            SavedStructureData.LastScan scan =
+                    SavedStructureData.get(serverLevel).getScanContaining(dimension, blockPos);
             if (scan != null) {
                 data.set(1, 1);
                 data.set(2, scan.width());
