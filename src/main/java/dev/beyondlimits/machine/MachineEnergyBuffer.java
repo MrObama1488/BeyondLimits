@@ -53,6 +53,13 @@ public final class MachineEnergyBuffer {
         return extracted;
     }
 
+    /** Atomically consumes an operation cost without applying network export limits. */
+    public boolean consume(int amount) {
+        if (amount <= 0 || amount > stored) return false;
+        stored -= amount;
+        return true;
+    }
+
     /** Restores persisted or transaction-refund energy without tick limits. */
     public void loadStored(int amount) {
         stored = Math.max(0, Math.min(capacity, amount));
