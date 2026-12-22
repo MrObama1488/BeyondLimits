@@ -2,7 +2,6 @@ package dev.beyondlimits.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -35,17 +34,12 @@ public final class EffectConsoleBlock extends Block {
     }
 
     @Override
-    public InteractionResult use(
+    public InteractionResult useWithoutItem(
             BlockState state,
             Level level,
             BlockPos pos,
             Player player,
-            InteractionHand hand,
             BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) {
-            return InteractionResult.PASS;
-        }
-
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
