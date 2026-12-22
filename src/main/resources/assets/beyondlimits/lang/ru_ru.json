@@ -33,6 +33,7 @@
   "structure.beyondlimits.problem_position": "Проблемные координаты: %s, %s, %s.",
   "structure.beyondlimits.missing_component": "Не хватает обязательного компонента установки",
   "structure.beyondlimits.too_many_components": "Установлено слишком много одинаковых компонентов",
+  "structure.beyondlimits.incompatible_component": "В конструкции установлен несовместимый или неразрешённый блок",
   "structure.beyondlimits.component_issue": "Требование к компоненту: %s",
   "structure.beyondlimits.controller_missing": "Не удалось найти контроллер внутри проверенной конструкции.",
   "structure.beyondlimits.misplaced_component": "Компонент установки расположен не в предназначенной для него части конструкции",
