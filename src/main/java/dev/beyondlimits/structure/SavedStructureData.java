@@ -27,6 +27,16 @@ public final class SavedStructureData extends SavedData {
     }
 
     public void saveScan(ServerLevel level, BlockPos min, BlockPos max, StructureScanResult result) {
+        saveScan(level, min, max, result, GeometryProfile.HOLLOW_CUBOID);
+    }
+
+    public void saveScan(
+            ServerLevel level,
+            BlockPos min,
+            BlockPos max,
+            StructureScanResult result,
+            GeometryProfile profile
+    ) {
         this.lastScan = new LastScan(
                 level.dimension().location().toString(),
                 min.asLong(),
@@ -35,7 +45,8 @@ public final class SavedStructureData extends SavedData {
                 result.height(),
                 result.depth(),
                 result.interiorVolume(),
-                result.shellBlocks()
+                result.shellBlocks(),
+                profile.name()
         );
         setDirty();
     }
@@ -48,6 +59,9 @@ public final class SavedStructureData extends SavedData {
         SavedStructureData data = new SavedStructureData();
         if (tag.contains(KEY_LAST_SCAN)) {
             CompoundTag scan = tag.getCompound(KEY_LAST_SCAN);
+            String profile = scan.contains("profile")
+                    ? scan.getString("profile")
+                    : GeometryProfile.HOLLOW_CUBOID.name();
             data.lastScan = new LastScan(
                     scan.getString("dimension"),
                     scan.getLong("min"),
@@ -56,7 +70,8 @@ public final class SavedStructureData extends SavedData {
                     scan.getInt("height"),
                     scan.getInt("depth"),
                     scan.getInt("interior"),
-                    scan.getInt("shell")
+                    scan.getInt("shell"),
+                    profile
             );
         }
         return data;
@@ -74,6 +89,7 @@ public final class SavedStructureData extends SavedData {
             scan.putInt("depth", lastScan.depth());
             scan.putInt("interior", lastScan.interiorVolume());
             scan.putInt("shell", lastScan.shellBlocks());
+            scan.putString("profile", lastScan.profile());
             tag.put(KEY_LAST_SCAN, scan);
         }
         return tag;
@@ -87,8 +103,24 @@ public final class SavedStructureData extends SavedData {
             int height,
             int depth,
             int interiorVolume,
-            int shellBlocks
+            int shellBlocks,
+            String profile
     ) {
+        /** Backwards-compatible constructor for callers using the original data shape. */
+        public LastScan(
+                String dimension,
+                long min,
+                long max,
+                int width,
+                int height,
+                int depth,
+                int interiorVolume,
+                int shellBlocks
+        ) {
+            this(dimension, min, max, width, height, depth, interiorVolume, shellBlocks,
+                    GeometryProfile.HOLLOW_CUBOID.name());
+        }
+
         public BlockPos minPos() {
             return BlockPos.of(min);
         }
