@@ -1,8 +1,46 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
   "textures": {
-    "top": "minecraft:block/iron_block",
-    "bottom": "minecraft:block/polished_deepslate",
-    "side": "minecraft:block/iron_block"
-  }
+    "metal": "minecraft:block/iron_block",
+    "band": "minecraft:block/polished_deepslate",
+    "top": "minecraft:block/deepslate_tiles"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#band" },
+        "up": { "texture": "#top" },
+        "north": { "texture": "#metal" },
+        "south": { "texture": "#metal" },
+        "west": { "texture": "#metal" },
+        "east": { "texture": "#metal" }
+      }
+    },
+    {
+      "from": [0, 2, 0],
+      "to": [16, 4, 16],
+      "faces": {
+        "down": { "texture": "#band" },
+        "up": { "texture": "#band" },
+        "north": { "texture": "#band" },
+        "south": { "texture": "#band" },
+        "west": { "texture": "#band" },
+        "east": { "texture": "#band" }
+      }
+    },
+    {
+      "from": [0, 12, 0],
+      "to": [16, 14, 16],
+      "faces": {
+        "down": { "texture": "#band" },
+        "up": { "texture": "#band" },
+        "north": { "texture": "#band" },
+        "south": { "texture": "#band" },
+        "west": { "texture": "#band" },
+        "east": { "texture": "#band" }
+      }
+    }
+  ]
 }
