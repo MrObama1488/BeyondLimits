@@ -1,6 +1,9 @@
 package dev.beyondlimits.block.entity;
 
 import dev.beyondlimits.machine.MachineState;
+import dev.beyondlimits.machine.MachineEnergyBuffer;
+import dev.beyondlimits.machine.MachineEnergyConfig;
+import dev.beyondlimits.machine.MachineEnergyNode;
 import dev.beyondlimits.registry.ModBlockEntities;
 import dev.beyondlimits.structure.GeometryProfile;
 import dev.beyondlimits.structure.StructureValidator;
@@ -28,7 +31,7 @@ import java.util.UUID;
  * charging and state transitions are implemented by their respective gameplay
  * stages and must mutate this entity on the logical server.</p>
  */
-public final class EffectConsoleBlockEntity extends BlockEntity {
+public final class EffectConsoleBlockEntity extends BlockEntity implements MachineEnergyNode {
     private static final int DATA_VERSION = 1;
     private static final int MAX_EVENT_HISTORY = 8;
     private static final int MAX_REASON_LENGTH = 128;
@@ -37,9 +40,12 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
     private MachineState machineState = MachineState.IDLE;
     private String lastStateReason = "machine.created";
 
-    // Reserved persistent gameplay values. No energy behavior is implied yet.
-    private int storedEnergy;
-    private int energyCapacity = 100_000;
+    // The console is an input-only energy sink in this stage.
+    private final MachineEnergyBuffer energyBuffer = new MachineEnergyBuffer(
+            MachineEnergyConfig.CONSOLE_CAPACITY,
+            MachineEnergyConfig.CONSOLE_MAX_RECEIVE_PER_TICK,
+            MachineEnergyConfig.CONSOLE_MAX_EXTRACT_PER_TICK
+    );
     private int chargeProgress;
     private int operationProgress;
     private long cooldownUntilGameTime;
@@ -72,11 +78,54 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
     }
 
     public int getStoredEnergy() {
-        return storedEnergy;
+        return energyBuffer.getStored();
     }
 
     public int getEnergyCapacity() {
-        return energyCapacity;
+        return energyBuffer.getCapacity();
+    }
+
+    @Override
+    public MachineEnergyBuffer getEnergyBuffer() {
+        return energyBuffer;
+    }
+
+    @Override
+    public boolean canReceiveMachineEnergy() {
+        return level != null && !level.isClientSide && machineState != MachineState.ACTIVATING;
+    }
+
+    @Override
+    public boolean canExtractMachineEnergy() {
+        return false;
+    }
+
+    @Override
+    public int receiveMachineEnergy(int amount, boolean simulate) {
+        if (level == null || level.isClientSide || !canReceiveMachineEnergy()) return 0;
+        int accepted = energyBuffer.receive(amount, simulate);
+        if (!simulate && accepted > 0) setChangedAndSync();
+        return accepted;
+    }
+
+    @Override
+    public int extractMachineEnergy(int amount, boolean simulate) {
+        // The controller never exports energy. Consumption is a separate,
+        // explicit server-side operation so network transfer cannot drain it.
+        return 0;
+    }
+
+    public boolean consumeMachineEnergy(int amount) {
+        if (level == null || level.isClientSide || amount <= 0 || energyBuffer.getStored() < amount) {
+            return false;
+        }
+        int extracted = energyBuffer.extract(amount, false);
+        if (extracted != amount) {
+            energyBuffer.receive(extracted, false);
+            return false;
+        }
+        setChangedAndSync();
+        return true;
     }
 
     public int getChargeProgress() {
@@ -251,8 +300,8 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
         tag.putUUID("MachineId", machineId);
         tag.putString("MachineState", machineState.name());
         tag.putString("LastStateReason", lastStateReason);
-        tag.putInt("StoredEnergy", storedEnergy);
-        tag.putInt("EnergyCapacity", energyCapacity);
+        tag.putInt("StoredEnergy", energyBuffer.getStored());
+        tag.putInt("EnergyCapacity", energyBuffer.getCapacity());
         tag.putInt("ChargeProgress", chargeProgress);
         tag.putInt("OperationProgress", operationProgress);
         tag.putLong("CooldownUntilGameTime", cooldownUntilGameTime);
@@ -294,8 +343,9 @@ public final class EffectConsoleBlockEntity extends BlockEntity {
 
         machineState = MachineState.fromSerializedName(tag.getString("MachineState"));
         lastStateReason = boundedString(tag.getString("LastStateReason"), "machine.loaded");
-        energyCapacity = clamp(tag.contains("EnergyCapacity") ? tag.getInt("EnergyCapacity") : 100_000, 1, 2_000_000_000);
-        storedEnergy = clamp(tag.getInt("StoredEnergy"), 0, energyCapacity);
+        // Capacity is owned by current gameplay defaults; old saves may carry
+        // a previous capacity, so their stored value is safely clamped.
+        energyBuffer.loadStored(clamp(tag.getInt("StoredEnergy"), 0, energyBuffer.getCapacity()));
         chargeProgress = clamp(tag.getInt("ChargeProgress"), 0, 100_000);
         operationProgress = clamp(tag.getInt("OperationProgress"), 0, 100_000);
         cooldownUntilGameTime = Math.max(0L, tag.getLong("CooldownUntilGameTime"));
