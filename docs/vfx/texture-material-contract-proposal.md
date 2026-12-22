@@ -6,8 +6,8 @@ Owner: 3D Art (asset semantics); Central Development (runtime API, GPU layout, s
 
 ## 1. Current compatibility boundary
 
-The audited Central Development HEAD is `85ce475afa4e1e9c87efe1b9e986a56d33705d1c`.
-Its glow passes still use `DefaultVertexFormat.POSITION_COLOR`, `NO_TEXTURE`, and a shader with only Position/Color attributes and no samplers. The recent quality change scales procedural tessellation; it does not add texture sampling.
+The audited Central Development HEAD at this revision is `d3cd0979e120e36434a7b99e1ee6e87e43772a07` (`Avoid per-vertex allocations in crown geometry`).
+The current renderer still uses `DefaultVertexFormat.POSITION_COLOR` and `NO_TEXTURE`; `vfx_glow.json` declares only Position/Color attributes and an empty sampler list. Recent Central Development work optimizes crown-geometry allocations, but does not add texture sampling or UV input.
 
 Therefore this document does not claim that existing PNG previews are runtime-consumable. No Java or GLSL changes are proposed in the 3D Art branch.
 
