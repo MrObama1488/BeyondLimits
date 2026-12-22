@@ -76,6 +76,13 @@ public final class SurveyorItem extends Item {
                     continue;
                 }
 
+                // There cannot be connected casing outside the world's build height.
+                // Ignore those neighbours rather than misreporting them as unloaded chunks.
+                if (next.getY() < level.getMinBuildHeight()
+                        || next.getY() >= level.getMaxBuildHeight()) {
+                    continue;
+                }
+
                 // Do not call getBlockState until the chunk is known to be loaded.
                 // Otherwise a scan can unexpectedly trigger synchronous chunk loads.
                 if (!level.hasChunkAt(next)) {
