@@ -1,4 +1,9 @@
 {
   "block.beyondlimits.reinforced_casing": "Reinforced Casing",
-  "itemGroup.beyondlimits": "Beyond Limits"
+  "itemGroup.beyondlimits": "Beyond Limits",
+  "structure.beyondlimits.valid": "Structure recognized",
+  "structure.beyondlimits.too_small": "Structure is too small",
+  "structure.beyondlimits.too_large": "Structure is too large",
+  "structure.beyondlimits.missing_casing": "Reinforced casing is missing",
+  "structure.beyondlimits.interior_not_empty": "The inside of the structure must be empty"
 }
