@@ -26,7 +26,6 @@ import java.util.List;
  */
 @EventBusSubscriber(modid = BeyondLimits.MOD_ID, value = Dist.CLIENT)
 public final class VfxGpuGeometryRenderer {
-    private static final int SEGMENTS = 64;
     private static final RenderType GLOW_LINES = RenderType.create(
             "beyondlimits:vfx_glow_lines",
             DefaultVertexFormat.POSITION_COLOR,
@@ -128,15 +127,15 @@ public final class VfxGpuGeometryRenderer {
                 double width = (0.16D + 0.34D * (1.0D - progress)) * scale;
                 int alpha = (int) (112.0D * (1.0D - progress) * frame.quality().glowIntensity());
                 ringRibbon(out, pose, x, y + 0.075D * scale, z, radius,
-                        width, time * 0.012D, 1.0F, 0.78F, 0.46F, alpha);
+                        width, time * 0.012D, 1.0F, 0.78F, 0.46F, segments(frame), alpha);
                 ringRibbon(out, pose, x, y + 0.105D * scale, z, radius * 0.91D,
-                        width * 0.42D, -time * 0.009D, 1.0F, 0.30F, 0.08F, alpha * 3 / 4);
+                        width * 0.42D, -time * 0.009D, 1.0F, 0.30F, 0.08F, segments(frame), alpha * 3 / 4);
             }
             case "pulse" -> {
                 double radius = (0.65D + progress * 5.0D) * scale;
                 int alpha = (int) (72.0D * (1.0D - progress) * frame.quality().glowIntensity());
                 ringRibbon(out, pose, x, y + progress * 0.65D, z, radius,
-                        0.075D * scale, time * 0.028D, 0.16F, 0.72F, 1.0F, alpha);
+                        0.075D * scale, time * 0.028D, 0.16F, 0.72F, 1.0F, segments(frame), alpha);
             }
             case "mushroom_cap" -> {
                 double growth = progress * progress * (3.0D - 2.0D * progress);
@@ -145,25 +144,25 @@ public final class VfxGpuGeometryRenderer {
                 int alpha = (int) (54.0D * (1.0D - progress * 0.55D)
                         * frame.quality().glowIntensity());
                 ringRibbon(out, pose, x, capY, z, radius, 0.20D * scale,
-                        time * 0.008D, 0.88F, 0.34F, 0.14F, alpha);
+                        time * 0.008D, 0.88F, 0.34F, 0.14F, segments(frame), alpha);
             }
             case "core_bloom" -> {
                 double envelope = Math.sin(Math.PI * progress);
                 double radius = (0.55D + progress * 2.55D) * scale;
                 int alpha = (int) (92.0D * envelope * frame.quality().glowIntensity());
                 sphereShell(out, pose, x, y, z, radius,
-                        1.0F, 0.92F, 0.72F, alpha);
+                        1.0F, 0.92F, 0.72F, segments(frame), alpha);
                 sphereShell(out, pose, x, y, z, radius * 0.68D,
-                        0.55F, 0.82F, 1.0F, alpha * 3 / 4);
+                        0.55F, 0.82F, 1.0F, segments(frame), alpha * 3 / 4);
             }
             case "fireball" -> {
                 double growth = progress * progress * (3.0D - 2.0D * progress);
                 double radius = (1.15D + growth * 3.25D) * scale;
                 int alpha = (int) (62.0D * (1.0D - progress) * frame.quality().glowIntensity());
                 sphereShell(out, pose, x, y + 0.25D * scale, z, radius,
-                        1.0F, 0.30F, 0.055F, alpha);
+                        1.0F, 0.30F, 0.055F, segments(frame), alpha);
                 sphereShell(out, pose, x, y + 0.25D * scale, z, radius * 0.72D,
-                        1.0F, 0.78F, 0.24F, alpha * 3 / 4);
+                        1.0F, 0.78F, 0.24F, segments(frame), alpha * 3 / 4);
             }
             default -> { }
         }
@@ -172,10 +171,10 @@ public final class VfxGpuGeometryRenderer {
     /** Emits a low-cost latitude/longitude shell with a soft equatorial opacity profile. */
     private static void sphereShell(VertexConsumer out, PoseStack.Pose pose,
                                     double x, double y, double z, double radius,
-                                    float red, float green, float blue, int alpha) {
+                                    float red, float green, float blue, int segments, int alpha) {
         if (alpha <= 0 || radius <= 0.0D) return;
-        final int longitudeSegments = 24;
-        final int latitudeSegments = 12;
+        final int longitudeSegments = segments;
+        final int latitudeSegments = Math.max(8, segments / 2);
         for (int lat = 0; lat < latitudeSegments; lat++) {
             double theta0 = Math.PI * lat / latitudeSegments;
             double theta1 = Math.PI * (lat + 1) / latitudeSegments;
@@ -212,15 +211,15 @@ public final class VfxGpuGeometryRenderer {
     private static void ringRibbon(VertexConsumer out, PoseStack.Pose pose,
                                    double x, double y, double z, double radius,
                                    double width, double rotation,
-                                   float red, float green, float blue, int alpha) {
+                                   float red, float green, float blue, int segments, int alpha) {
         if (alpha <= 0 || radius <= 0.0D || width <= 0.0D) return;
         double inner = Math.max(0.0D, radius - width * 0.5D);
         double outer = radius + width * 0.5D;
         int innerAlpha = Math.min(255, alpha);
         int outerAlpha = Math.max(0, alpha / 5);
-        for (int i = 0; i < SEGMENTS; i++) {
-            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
-            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+        for (int i = 0; i < segments; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / segments;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / segments;
             double c0 = Math.cos(a0), s0 = Math.sin(a0);
             double c1 = Math.cos(a1), s1 = Math.sin(a1);
             vertex(out, pose, x + c0 * inner, y, z + s0 * inner,
@@ -250,43 +249,43 @@ public final class VfxGpuGeometryRenderer {
             case "pulse" -> {
                 double radius = (0.65D + progress * 5.0D) * scale;
                 ring(out, pose, x, y + progress * 0.65D, z, radius,
-                        time * 0.028D, 0.10F, 0.82F, 1.0F, alpha);
+                        time * 0.028D, 0.10F, 0.82F, 1.0F, segments(frame), alpha);
                 ring(out, pose, x, y + 0.12D + progress * 0.65D, z, radius * 0.82D,
-                        -time * 0.021D, 0.35F, 0.55F, 1.0F, alpha / 2);
+                        -time * 0.021D, 0.35F, 0.55F, 1.0F, segments(frame), alpha / 2);
             }
             case "shockwave" -> {
                 double eased = progress * progress * (3.0D - 2.0D * progress);
                 double radius = (0.6D + eased * 7.5D) * scale;
                 ring(out, pose, x, y + 0.10D * scale, z, radius,
-                        time * 0.012D, 0.96F, 0.99F, 1.0F, alpha);
+                        time * 0.012D, 0.96F, 0.99F, 1.0F, segments(frame), alpha);
                 ring(out, pose, x, y + 0.22D * scale, z, radius * 0.91D,
-                        -time * 0.009D, 1.0F, 0.30F, 0.08F, alpha * 3 / 4);
+                        -time * 0.009D, 1.0F, 0.30F, 0.08F, segments(frame), alpha * 3 / 4);
             }
             case "core_bloom" -> {
                 double radius = (0.25D + progress * 2.25D) * scale;
                 ring(out, pose, x, y, z, radius, time * 0.01D,
-                        0.94F, 0.98F, 1.0F, alpha);
+                        0.94F, 0.98F, 1.0F, segments(frame), alpha);
                 ringVertical(out, pose, x, y, z, radius, time * 0.008D,
-                        0.35F, 0.82F, 1.0F, alpha * 3 / 4, true);
+                        0.35F, 0.82F, 1.0F, segments(frame), alpha * 3 / 4, true);
                 ringVertical(out, pose, x, y, z, radius, -time * 0.008D,
-                        1.0F, 0.38F, 0.10F, alpha * 3 / 4, false);
+                        1.0F, 0.38F, 0.10F, segments(frame), alpha * 3 / 4, false);
             }
             case "crown" -> {
                 double radius = (1.0D + progress * 2.0D) * scale;
                 double crownY = y + (5.0D + progress) * scale;
                 ring(out, pose, x, crownY, z, radius, time * 0.018D,
-                        1.0F, 0.34F, 0.10F, alpha);
+                        1.0F, 0.34F, 0.10F, segments(frame), alpha);
                 ring(out, pose, x, crownY + 0.12D * scale, z, radius * 0.72D,
-                        -time * 0.026D, 1.0F, 0.78F, 0.30F, alpha * 3 / 4);
+                        -time * 0.026D, 1.0F, 0.78F, 0.30F, segments(frame), alpha * 3 / 4);
             }
             case "mushroom_cap" -> {
                 double growth = progress * progress * (3.0D - 2.0D * progress);
                 double capY = y + (5.0D + growth * 3.2D) * scale;
                 double radius = (0.9D + growth * 4.2D) * scale;
                 ring(out, pose, x, capY, z, radius, time * 0.008D,
-                        1.0F, 0.40F, 0.12F, alpha);
+                        1.0F, 0.40F, 0.12F, segments(frame), alpha);
                 ring(out, pose, x, capY - 0.20D * scale, z, radius * 0.82D,
-                        -time * 0.006D, 0.95F, 0.82F, 0.58F, alpha / 2);
+                        -time * 0.006D, 0.95F, 0.82F, 0.58F, segments(frame), alpha / 2);
             }
             default -> { }
         }
@@ -294,10 +293,10 @@ public final class VfxGpuGeometryRenderer {
 
     private static void ring(VertexConsumer out, PoseStack.Pose pose,
                              double x, double y, double z, double radius,
-                             double rotation, float red, float green, float blue, int alpha) {
-        for (int i = 0; i < SEGMENTS; i++) {
-            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
-            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+                             double rotation, float red, float green, float blue, int segments, int alpha) {
+        for (int i = 0; i < segments; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / segments;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / segments;
             vertex(out, pose, x + Math.cos(a0) * radius, y, z + Math.sin(a0) * radius,
                     red, green, blue, alpha);
             vertex(out, pose, x + Math.cos(a1) * radius, y, z + Math.sin(a1) * radius,
@@ -308,10 +307,10 @@ public final class VfxGpuGeometryRenderer {
     private static void ringVertical(VertexConsumer out, PoseStack.Pose pose,
                                      double x, double y, double z, double radius,
                                      double rotation, float red, float green, float blue,
-                                     int alpha, boolean xyPlane) {
-        for (int i = 0; i < SEGMENTS; i++) {
-            double a0 = rotation + Math.PI * 2.0D * i / SEGMENTS;
-            double a1 = rotation + Math.PI * 2.0D * (i + 1) / SEGMENTS;
+                                     int segments, int alpha, boolean xyPlane) {
+        for (int i = 0; i < segments; i++) {
+            double a0 = rotation + Math.PI * 2.0D * i / segments;
+            double a1 = rotation + Math.PI * 2.0D * (i + 1) / segments;
             double x0 = xyPlane ? Math.cos(a0) * radius : 0.0D;
             double y0 = Math.sin(a0) * radius;
             double z0 = xyPlane ? 0.0D : Math.cos(a0) * radius;
@@ -329,6 +328,16 @@ public final class VfxGpuGeometryRenderer {
         out.addVertex(pose, (float) x, (float) y, (float) z)
                 .setColor(channel(red), channel(green), channel(blue), alpha)
                 .setNormal(pose, 0.0F, 1.0F, 0.0F);
+    }
+
+    /** Geometry tessellation follows quality while preserving the primary silhouette. */
+    private static int segments(VfxClientSceneRunner.SceneFrame frame) {
+        return switch (frame.quality()) {
+            case LOW -> 24;
+            case MEDIUM -> 40;
+            case HIGH -> 64;
+            case ULTRA -> 96;
+        };
     }
 
     private static int channel(float value) {
