@@ -25,7 +25,12 @@ public final class VfxClientSceneBootstrap {
             VfxTimeline showcaseTimeline = new VfxTimeline(List.of(
                     new VfxPhase("charge", 0, 14),
                     new VfxPhase("pulse", 13, 30),
+                    new VfxPhase("core_bloom", 13, 12),
+                    new VfxPhase("fireball", 14, 24),
+                    new VfxPhase("shockwave", 14, 30),
                     new VfxPhase("spiral", 18, 40),
+                    new VfxPhase("smoke_column", 30, 42),
+                    new VfxPhase("mushroom_cap", 32, 40),
                     new VfxPhase("crown", 43, 29)
             ));
             for (int profile = 0; profile <= 2; profile++) {
