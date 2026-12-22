@@ -32,5 +32,6 @@
   "structure.beyondlimits.outside_world": "Конструкция выходит за пределы допустимой высоты мира.",
   "structure.beyondlimits.problem_position": "Проблемные координаты: %s, %s, %s.",
   "structure.beyondlimits.missing_component": "Не хватает обязательного компонента установки",
-  "structure.beyondlimits.misplaced_component": "Компонент установки расположен не в предназначенной для него части конструкции"
+  "structure.beyondlimits.misplaced_component": "Компонент установки расположен не в предназначенной для него части конструкции",
+  "structure.beyondlimits.machine_scan_hint": "Сканирование установки: требуется поднятый пол и одна внутренняя консоль эффектов."
 }
