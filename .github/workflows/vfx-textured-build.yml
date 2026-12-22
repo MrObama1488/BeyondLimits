@@ -1,0 +1,44 @@
+name: Textured VFX build
+
+on:
+  push:
+    branches:
+      - central/vfx-textured-soft-mask
+    paths:
+      - "src/main/java/dev/beyondlimits/vfx/client/VfxTextured*.java"
+      - "src/main/java/dev/beyondlimits/vfx/client/VfxSoftMaskTexture.java"
+      - "src/main/resources/assets/beyondlimits/shaders/core/vfx_soft_mask.*"
+      - ".github/workflows/vfx-textured-build.yml"
+      - "build.gradle"
+      - "gradle.properties"
+  pull_request:
+    branches:
+      - vfx/engine-architecture
+    paths:
+      - "src/main/java/dev/beyondlimits/vfx/client/VfxTextured*.java"
+      - "src/main/java/dev/beyondlimits/vfx/client/VfxSoftMaskTexture.java"
+      - "src/main/resources/assets/beyondlimits/shaders/core/vfx_soft_mask.*"
+      - ".github/workflows/vfx-textured-build.yml"
+      - "build.gradle"
+      - "gradle.properties"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Build
+        run: gradle build --no-daemon
