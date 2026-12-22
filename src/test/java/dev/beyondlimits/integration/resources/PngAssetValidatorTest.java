@@ -27,7 +27,7 @@ class PngAssetValidatorTest {
     }
 
     @Test
-    void rejectsInvalidSignature() {
+    void rejectsInvalidSignature() throws Exception {
         byte[] png = minimalRgbaPng(1, 1);
         png[0] = 0;
         assertThrows(PngAssetValidator.PngValidationException.class,
@@ -35,7 +35,7 @@ class PngAssetValidatorTest {
     }
 
     @Test
-    void rejectsCorruptedChunkCrc() {
+    void rejectsCorruptedChunkCrc() throws Exception {
         byte[] png = minimalRgbaPng(1, 1);
         png[29] ^= 0x01;
         assertThrows(PngAssetValidator.PngValidationException.class,
@@ -43,7 +43,7 @@ class PngAssetValidatorTest {
     }
 
     @Test
-    void rejectsNonRgba8ColorFormat() {
+    void rejectsNonRgba8ColorFormat() throws Exception {
         byte[] png = minimalRgbaPng(1, 1);
         png[25] = 2;
         rewriteChunkCrc(png, 12, 13);
@@ -52,7 +52,7 @@ class PngAssetValidatorTest {
     }
 
     @Test
-    void rejectsDimensionsAboveConfiguredLimit() {
+    void rejectsDimensionsAboveConfiguredLimit() throws Exception {
         byte[] png = minimalRgbaPng(64, 64);
         PngAssetValidator.Limits limits = new PngAssetValidator.Limits(32, 32, 1024, 4096);
         assertThrows(PngAssetValidator.PngValidationException.class,
@@ -60,7 +60,7 @@ class PngAssetValidatorTest {
     }
 
     @Test
-    void rejectsTruncatedFile() {
+    void rejectsTruncatedFile() throws Exception {
         byte[] png = minimalRgbaPng(1, 1);
         byte[] truncated = java.util.Arrays.copyOf(png, png.length - 4);
         assertThrows(PngAssetValidator.PngValidationException.class,
