@@ -1,6 +1,6 @@
 # Gameplay Stage 2 Report — Block Entity and Persistence
 
-Status: implementation committed; final Gradle validation pending after the codec correction.
+Status: implementation committed; Gradle build passed on the complete Stage 2 code snapshot.
 
 ## Implemented
 
@@ -31,7 +31,7 @@ The first dedicated Java 21 / Gradle 8.10.2 run (#1, Actions run `51182401496`) 
 
 Corrective commit `28fd97e` added the required `MapCodec` using `simpleCodec(EffectConsoleBlock::new)`.
 
-A follow-up Gradle run is required to confirm the correction and compile the complete branch. No successful build is claimed in this report until that run completes.
+The follow-up run succeeded: Actions run #2 (`51182685937`) on commit `1e05edb81fe26497918d5023d1530baf99dfea32` completed `gradle build --no-daemon` and uploaded the mod JAR artifact. This validates compilation and packaging for the Stage 2 source snapshot. Dedicated-server startup, in-world save/reload and multiplayer behavior remain untested.
 
 ## Not implemented yet
 
