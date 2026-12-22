@@ -240,15 +240,47 @@ public final class VfxClientParticleRenderer {
         }
     }
 
-    /** Two offset expanding rings make the ground-hugging pressure front readable. */
+    /**
+     * A three-part pressure front: a broken leading rim, a hot inner edge,
+     * and a lower diffuse skirt. Angular deformation is time-coherent, so
+     * the silhouette rolls without reshuffling its sample points.
+     */
     private static void renderShockwave(Level level, double x, double y, double z,
                                         float progress, double time, double density, double scale) {
         double eased = progress * progress * (3.0D - 2.0D * progress);
         double radius = (0.6D + eased * 7.5D) * scale;
-        int points = count(38, density);
-        ring(level, WHITE, x, y + 0.10D * scale, z, radius, points, time * 0.012D, 0.018D);
-        ring(level, HOT, x, y + 0.22D * scale, z, radius * 0.91D,
-                Math.max(8, points * 2 / 3), -time * 0.009D, 0.012D);
+        double reveal = smoothstep(0.0D, 0.10D, progress)
+                * (1.0D - smoothstep(0.88D, 1.0D, progress));
+        if (reveal <= 0.001D) return;
+
+        int points = count(44, density * reveal);
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2.0D * i / points;
+            double broadRoll = Math.sin(angle * 5.0D + time * 0.010D) * 0.018D
+                    + Math.sin(angle * 9.0D - time * 0.007D) * 0.009D;
+            double fineBreakup = Math.sin(angle * 17.0D + time * 0.016D) * 0.006D;
+            double nx = Math.cos(angle);
+            double nz = Math.sin(angle);
+
+            double leadingRadius = radius * (1.0D + broadRoll + fineBreakup);
+            spawn(level, WHITE,
+                    x + nx * leadingRadius, y + 0.10D * scale, z + nz * leadingRadius,
+                    nx * 0.004D, 0.018D * reveal, nz * 0.004D);
+
+            if ((i & 1) == 0) {
+                double innerRadius = radius * (0.88D + broadRoll * 0.72D);
+                spawn(level, HOT,
+                        x + nx * innerRadius, y + 0.22D * scale, z + nz * innerRadius,
+                        nx * 0.003D, 0.012D * reveal, nz * 0.003D);
+            }
+
+            if (i % 3 == 0) {
+                double skirtRadius = radius * (0.72D + broadRoll);
+                spawn(level, ParticleTypes.CLOUD,
+                        x + nx * skirtRadius, y + 0.035D * scale, z + nz * skirtRadius,
+                        nx * 0.010D, 0.010D * reveal, nz * 0.010D);
+            }
+        }
     }
 
 
