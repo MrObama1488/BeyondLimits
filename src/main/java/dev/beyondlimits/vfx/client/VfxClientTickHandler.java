@@ -24,8 +24,10 @@ public final class VfxClientTickHandler {
         if (minecraft.level == null || minecraft.isPaused()) return;
 
         VfxClientParticleRenderer.beginFrame(VfxClientRuntime.quality());
-        for (VfxClientSceneRunner.SceneFrame frame
-                : VfxClientRuntime.collectFrames(minecraft.level.getGameTime())) {
+        java.util.List<VfxClientSceneRunner.SceneFrame> frames =
+                VfxClientRuntime.collectFrames(minecraft.level.getGameTime());
+        VfxCameraFeedback.update(frames, minecraft.player);
+        for (VfxClientSceneRunner.SceneFrame frame : frames) {
             VfxClientParticleRenderer.render(minecraft, frame);
         }
     }
