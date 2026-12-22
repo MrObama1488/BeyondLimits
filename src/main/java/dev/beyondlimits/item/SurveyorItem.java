@@ -1,10 +1,12 @@
 package dev.beyondlimits.item;
 
+import dev.beyondlimits.block.entity.EffectConsoleBlockEntity;
+import dev.beyondlimits.machine.MachineLayout;
 import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.structure.SavedStructureData;
 import dev.beyondlimits.structure.GeometryProfile;
-import dev.beyondlimits.structure.StructureRequirements;
 import dev.beyondlimits.structure.StructureScanResult;
+import dev.beyondlimits.structure.StructureRequirements;
 import dev.beyondlimits.structure.StructureValidator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -107,11 +109,12 @@ public final class SurveyorItem extends Item {
         // Sneaking selects the machine layout; ordinary use preserves the legacy
         // hollow-shell scan so existing player-built structures remain compatible.
         boolean machineMode = player.isShiftKeyDown();
+        MachineLayout layout = machineMode ? MachineLayout.standard() : null;
         GeometryProfile profile = machineMode
-                ? GeometryProfile.RAISED_FLOOR_CUBOID
+                ? layout.geometryProfile()
                 : GeometryProfile.HOLLOW_CUBOID;
-        StructureRequirements requirements = machineMode
-                ? StructureRequirements.inInterior(ModBlocks.EFFECT_CONSOLE.get(), 1)
+        var requirements = machineMode
+                ? layout.requirements()
                 : StructureRequirements.none();
         if (machineMode) {
             player.sendSystemMessage(Component.translatable("structure.beyondlimits.machine_scan_hint"));
@@ -126,6 +129,19 @@ public final class SurveyorItem extends Item {
         );
 
         if (result.valid()) {
+            if (machineMode && level instanceof ServerLevel serverLevel) {
+                BlockPos min = new BlockPos(minX, minY, minZ);
+                BlockPos max = new BlockPos(maxX, maxY, maxZ);
+                EffectConsoleBlockEntity controller = findSingleController(level, min, max);
+                if (controller == null || !controller.bindValidatedStructure(
+                        serverLevel, min, max, profile, result.componentCounts())) {
+                    player.sendSystemMessage(Component.translatable(
+                            "structure.beyondlimits.controller_missing"
+                    ));
+                    return InteractionResult.CONSUME;
+                }
+            }
+
             if (level instanceof ServerLevel serverLevel) {
                 SavedStructureData.get(serverLevel).saveScan(
                         serverLevel,
@@ -145,9 +161,39 @@ public final class SurveyorItem extends Item {
             ));
             player.sendSystemMessage(Component.translatable("structure.beyondlimits.saved"));
         } else {
-            sendFailure(player, result.reason(), result.problemPos());
+            sendFailure(player, result);
         }
         return InteractionResult.CONSUME;
+    }
+
+    private static EffectConsoleBlockEntity findSingleController(
+            Level level, BlockPos min, BlockPos max
+    ) {
+        EffectConsoleBlockEntity found = null;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    cursor.set(x, y, z);
+                    if (level.getBlockEntity(cursor.immutable()) instanceof EffectConsoleBlockEntity controller) {
+                        if (found != null) {
+                            return null;
+                        }
+                        found = controller;
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    private static void sendFailure(Player player, StructureScanResult result) {
+        sendFailure(player, result.reason(), result.problemPos());
+        for (String issue : result.componentIssues()) {
+            player.sendSystemMessage(Component.translatable(
+                    "structure.beyondlimits.component_issue", issue
+            ));
+        }
     }
 
     private static void sendFailure(Player player, String reason, BlockPos problemPos) {

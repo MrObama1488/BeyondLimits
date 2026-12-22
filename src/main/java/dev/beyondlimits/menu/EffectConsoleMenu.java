@@ -1,6 +1,8 @@
 package dev.beyondlimits.menu;
 
 import dev.beyondlimits.block.EffectConsoleBlock;
+import dev.beyondlimits.block.entity.EffectConsoleBlockEntity;
+import dev.beyondlimits.machine.MachineState;
 import dev.beyondlimits.gameplay.VfxGameplayTrigger;
 import dev.beyondlimits.registry.ModBlocks;
 import dev.beyondlimits.registry.ModMenus;
@@ -14,16 +16,19 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class EffectConsoleMenu extends AbstractContainerMenu {
     private final BlockPos blockPos;
+    private final Level level;
     private final ContainerData data;
 
     public EffectConsoleMenu(int containerId, Inventory inventory, BlockPos blockPos) {
         super(ModMenus.EFFECT_CONSOLE.get(), containerId);
         this.blockPos = blockPos.immutable();
-        this.data = new SimpleContainerData(7);
+        this.level = inventory.player.level();
+        this.data = new SimpleContainerData(17);
 
         // Menu construction must not trigger a chunk load just to initialize its display data.
         if (inventory.player.level().hasChunkAt(this.blockPos)) {
@@ -51,7 +56,34 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
             // Safe defaults; stillValid() will reject interaction until the chunk is loaded.
             this.data.set(0, 1);
         }
+        syncControllerSnapshot();
         addDataSlots(data);
+    }
+
+    private void syncControllerSnapshot() {
+        if (!level.hasChunkAt(blockPos)) {
+            return;
+        }
+        if (level.getBlockEntity(blockPos) instanceof EffectConsoleBlockEntity controller) {
+            data.set(7, 1);
+            data.set(8, controller.getMachineState().ordinal());
+            writeSplitInt(data, 9, controller.getStoredEnergy());
+            writeSplitInt(data, 11, controller.getEnergyCapacity());
+            writeSplitInt(data, 13, controller.getChargeProgress());
+            writeSplitInt(data, 15, controller.getOperationProgress());
+        } else {
+            for (int i = 7; i < 17; i++) {
+                data.set(i, 0);
+            }
+        }
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (!level.isClientSide) {
+            syncControllerSnapshot();
+        }
+        super.broadcastChanges();
     }
 
     public int getProfile() { return data.get(0); }
@@ -61,6 +93,21 @@ public final class EffectConsoleMenu extends AbstractContainerMenu {
     public int getScanDepth() { return data.get(4); }
     public int getScanInterior() { return data.get(5); }
     public int getScanShell() { return data.get(6); }
+    public boolean hasController() { return data.get(7) != 0; }
+    public MachineState getMachineState() { return MachineState.fromId(data.get(8)); }
+    public int getStoredEnergy() { return readSplitInt(data, 9); }
+    public int getEnergyCapacity() { return readSplitInt(data, 11); }
+    public int getChargeProgress() { return readSplitInt(data, 13); }
+    public int getOperationProgress() { return readSplitInt(data, 15); }
+
+    private static void writeSplitInt(ContainerData data, int index, int value) {
+        data.set(index, value & 0xFFFF);
+        data.set(index + 1, (value >>> 16) & 0xFFFF);
+    }
+
+    private static int readSplitInt(ContainerData data, int index) {
+        return (data.get(index) & 0xFFFF) | ((data.get(index + 1) & 0xFFFF) << 16);
+    }
 
     @Override
     public boolean clickMenuButton(Player player, int buttonId) {

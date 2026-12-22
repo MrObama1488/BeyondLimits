@@ -2,6 +2,7 @@ package dev.beyondlimits.structure;
 
 import dev.beyondlimits.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -11,11 +12,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Validates axis-aligned casing structures without loading terrain.
- *
- * The legacy scan entry point keeps its original hollow-cuboid behaviour.
- * Machine implementations can supply both a geometry profile and component
- * requirements while sharing the same bounded, chunk-safe traversal.
+ * Validates bounded axis-aligned casing structures without loading terrain.
+ * The legacy scan entry points retain their original hollow-cuboid behavior.
  */
 public final class StructureValidator {
     public static final int MIN_SIZE = 3;
@@ -98,21 +96,47 @@ public final class StructureValidator {
                     }
 
                     if (matchedRule != null) {
-                        if (!matchedRule.allows(casingRequired)) {
+                        if (!matchedRule.allows(
+                                casingRequired, x - minX, y - minY, z - minZ, width, height, depth
+                        )) {
+                            String issue = "misplaced:" + BuiltInRegistries.BLOCK.getKey(matchedRule.block());
                             return StructureScanResult.failure(
-                                    "misplaced_component", width, height, depth, cursor
+                                    "misplaced_component", width, height, depth, cursor,
+                                    java.util.List.of(issue)
                             );
                         }
-                        foundComponents.merge(matchedRule.block(), 1, Integer::sum);
+                        int found = foundComponents.merge(matchedRule.block(), 1, Integer::sum);
+                        if (found > matchedRule.maximumCount()) {
+                            String issue = "too_many:" + BuiltInRegistries.BLOCK.getKey(matchedRule.block())
+                                    + "|found=" + found + "|maximum=" + matchedRule.maximumCount();
+                            return StructureScanResult.failure(
+                                    "too_many_components", width, height, depth, cursor,
+                                    java.util.List.of(issue)
+                            );
+                        }
                         continue;
                     }
 
                     if (casingRequired && !state.is(ModBlocks.REINFORCED_CASING.get())) {
+                        if (!requirements.rules().isEmpty() && !state.isAir()) {
+                            String issue = "unexpected:" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                            return StructureScanResult.failure(
+                                    "incompatible_component", width, height, depth, cursor,
+                                    java.util.List.of(issue)
+                            );
+                        }
                         return StructureScanResult.failure(
                                 "missing_casing", width, height, depth, cursor
                         );
                     }
                     if (!casingRequired && !state.isAir()) {
+                        if (!requirements.rules().isEmpty()) {
+                            String issue = "unexpected:" + BuiltInRegistries.BLOCK.getKey(state.getBlock());
+                            return StructureScanResult.failure(
+                                    "incompatible_component", width, height, depth, cursor,
+                                    java.util.List.of(issue)
+                            );
+                        }
                         return StructureScanResult.failure(
                                 "interior_not_empty", width, height, depth, cursor
                         );
@@ -122,10 +146,19 @@ public final class StructureValidator {
         }
 
         if (!requirements.isSatisfiedBy(foundComponents)) {
-            return StructureScanResult.failure("missing_component", width, height, depth);
+            String reason = requirements.hasExceededMaximum(foundComponents)
+                    ? "too_many_components"
+                    : "missing_component";
+            return StructureScanResult.failure(
+                    reason, width, height, depth, null,
+                    requirements.describeIssues(foundComponents)
+            );
         }
 
         int interiorVolume = profile.interiorVolume(width, height, depth);
-        return StructureScanResult.success(width, height, depth, interiorVolume);
+        return StructureScanResult.success(
+                width, height, depth, interiorVolume,
+                requirements.componentCountsById(foundComponents)
+        );
     }
 }
