@@ -1,5 +1,6 @@
 package dev.beyondlimits.client;
 
+import dev.beyondlimits.machine.MachineState;
 import dev.beyondlimits.menu.EffectConsoleMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -12,8 +13,8 @@ public final class EffectConsoleScreen extends AbstractContainerScreen<EffectCon
 
     public EffectConsoleScreen(EffectConsoleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 260;
-        imageHeight = 218;
+        imageWidth = 276;
+        imageHeight = 246;
     }
 
     @Override
@@ -24,48 +25,58 @@ public final class EffectConsoleScreen extends AbstractContainerScreen<EffectCon
             Component label = Component.translatable("menu.beyondlimits.effect_console." + PROFILE_KEYS[i]);
             addRenderableWidget(Button.builder(label, button ->
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, profile))
-                    .bounds(leftPos + 17 + i * 75, topPos + 84, 66, 22)
+                    .bounds(leftPos + 18 + i * 80, topPos + 101, 72, 20)
                     .build());
         }
         addRenderableWidget(Button.builder(
                         Component.translatable("menu.beyondlimits.effect_console.preview"),
                         button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 3))
-                .bounds(leftPos + 28, topPos + 126, 204, 28)
+                .bounds(leftPos + 24, topPos + 132, 228, 24)
                 .build());
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xF20A111A);
-        graphics.fill(leftPos + 5, topPos + 5, leftPos + imageWidth - 5, topPos + 37, 0xFF243746);
-        graphics.fill(leftPos + 12, topPos + 48, leftPos + imageWidth - 12, topPos + 76, 0xFF182630);
-        graphics.fill(leftPos + 12, topPos + 116, leftPos + imageWidth - 12, topPos + 160, 0xFF182630);
-        graphics.fill(leftPos + 12, topPos + 184, leftPos + imageWidth - 12, topPos + 185, 0xFF405766);
+        graphics.fill(leftPos + 5, topPos + 5, leftPos + imageWidth - 5, topPos + 36, 0xFF243746);
+        graphics.fill(leftPos + 12, topPos + 43, leftPos + imageWidth - 12, topPos + 94, 0xFF182630);
+        graphics.fill(leftPos + 18, topPos + 84, leftPos + imageWidth - 18, topPos + 88, 0xFF344A57);
+        if (menu.hasController()) {
+            int capacity = Math.max(0, menu.getEnergyCapacity());
+            int stored = Math.max(0, menu.getStoredEnergy());
+            int barWidth = capacity == 0 ? 0 : (int) ((long) Math.min(stored, capacity) * 240L / capacity);
+            if (barWidth > 0) graphics.fill(leftPos + 18, topPos + 84, leftPos + 18 + barWidth, topPos + 88, 0xFF39C6B0);
+        }
+        graphics.fill(leftPos + 12, topPos + 161, leftPos + imageWidth - 12, topPos + 225, 0xFF182630);
+        graphics.fill(leftPos + 12, topPos + 232, leftPos + imageWidth - 12, topPos + 233, 0xFF405766);
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 14, 14, 0xFFFFFFFF, false);
-        graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.description"),
-                14, 56, 0xFFB7C8D2, false);
-        if (menu.hasSavedScan()) {
-            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.saved_scan"), 
-                    14, 148, 0xFF83D6B0, false);
-            graphics.drawString(font, Component.translatable(
-                    "menu.beyondlimits.effect_console.dimensions",
-                    menu.getScanWidth(), menu.getScanHeight(), menu.getScanDepth()),
-                    14, 160, 0xFFE7F0F5, false);
-            graphics.drawString(font, Component.translatable(
-                    "menu.beyondlimits.effect_console.volume",
-                    menu.getScanInterior(), menu.getScanShell()),
-                    14, 172, 0xFFB7C8D2, false);
+        graphics.drawString(font, title, 14, 13, 0xFFFFFFFF, false);
+        graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.description"), 14, 43, 0xFFB7C8D2, false);
+        if (menu.hasController()) {
+            MachineState state = menu.getMachineState();
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.machine_state",
+                    Component.translatable("menu.beyondlimits.machine_state." + state.name().toLowerCase())), 14, 58, 0xFFE7F0F5, false);
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.energy",
+                    menu.getStoredEnergy(), menu.getEnergyCapacity()), 14, 72, 0xFF83D6D0, false);
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.progress",
+                    menu.getChargeProgress(), menu.getOperationProgress()), 14, 90, 0xFF9FB5C3, false);
         } else {
-            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.no_scan"),
-                    14, 160, 0xFF9FB5C3, false);
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.controller_missing"), 14, 62, 0xFFFFB27D, false);
         }
-        Component selected = Component.translatable(
-                "menu.beyondlimits.effect_console.selected",
+        if (menu.hasSavedScan()) {
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.saved_scan"), 14, 168, 0xFF83D6B0, false);
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.dimensions",
+                    menu.getScanWidth(), menu.getScanHeight(), menu.getScanDepth()), 14, 182, 0xFFE7F0F5, false);
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.volume",
+                    menu.getScanInterior(), menu.getScanShell()), 14, 196, 0xFFB7C8D2, false);
+        } else {
+            graphics.drawString(font, Component.translatable("menu.beyondlimits.effect_console.no_scan"), 14, 182, 0xFF9FB5C3, false);
+        }
+        Component selected = Component.translatable("menu.beyondlimits.effect_console.selected",
                 Component.translatable("menu.beyondlimits.effect_console." + PROFILE_KEYS[menu.getProfile()]));
-        graphics.drawString(font, selected, 14, 194, 0xFFE7F0F5, false);
+        graphics.drawString(font, selected, 14, 218, 0xFFE7F0F5, false);
     }
 }
