@@ -43,7 +43,8 @@ public final class VfxClientSceneRunner {
      * Accepts a compact server scene-start event only in the matching dimension.
      * Playback uses the server's start time so late packets catch up deterministically.
      */
-    public synchronized Optional<Long> accept(VfxSceneStartEvent event, String currentDimensionId) {
+    public synchronized Optional<Long> accept(VfxSceneStartEvent event, String currentDimensionId,
+                                                   long clientGameTime) {
         if (event == null || currentDimensionId == null
                 || !event.dimensionId().equals(currentDimensionId)) {
             return Optional.empty();
