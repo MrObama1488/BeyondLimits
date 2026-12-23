@@ -12,6 +12,6 @@ public final class VfxClientPayloadHandler {
         if (minecraft.level == null) return;
 
         String currentDimension = minecraft.level.dimension().location().toString();
-        VfxClientRuntime.accept(payload, currentDimension);
+        VfxClientRuntime.accept(payload, currentDimension, minecraft.level.getGameTime());
     }
 }
