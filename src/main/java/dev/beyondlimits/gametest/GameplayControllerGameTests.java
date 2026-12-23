@@ -184,6 +184,34 @@ public final class GameplayControllerGameTests {
         });
     }
 
+    @GameTest(template = "empty", templateNamespace = BeyondLimits.MOD_ID)
+    public static void controllerAutomaticallyTracksChargingAndReadyState(GameTestHelper helper) {
+        EffectConsoleBlockEntity controller = placeController(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos min = helper.absolutePos(new BlockPos(1, 1, 1));
+        BlockPos max = helper.absolutePos(new BlockPos(3, 3, 3));
+        helper.assertTrue(controller.bindValidatedStructure(
+                level, min, max, GeometryProfile.RAISED_FLOOR_CUBOID,
+                Map.of("beyondlimits:effect_console", 1)
+        ), "A valid structure must be required before charging can progress");
+
+        controller.getEnergyBuffer().loadStored(10_000);
+        helper.runAfterDelay(1, () -> {
+            helper.assertValueEqual(controller.getMachineState(), MachineState.CHARGING,
+                    "A validated controller with partial energy must enter CHARGING");
+            helper.assertValueEqual(controller.getChargeProgress(), 12,
+                    "Charge progress must be derived from the configured ready threshold");
+            controller.getEnergyBuffer().loadStored(MachineEnergyConfig.CONSOLE_READY_THRESHOLD);
+            helper.runAfterDelay(1, () -> {
+                helper.assertValueEqual(controller.getMachineState(), MachineState.READY,
+                        "The controller must enter READY at its configured energy threshold");
+                helper.assertValueEqual(controller.getChargeProgress(), 100,
+                        "Ready state must expose complete charge progress");
+                helper.succeed();
+            });
+        });
+    }
+
     private static EffectConsoleBlockEntity placeController(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         helper.getLevel().setBlock(pos, ModBlocks.EFFECT_CONSOLE.get().defaultBlockState(), 3);
