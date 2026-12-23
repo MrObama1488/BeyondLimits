@@ -1,0 +1,31 @@
+name: Procedural art regression tests
+
+on:
+  push:
+    paths:
+      - "tools/procedural-assets/**"
+      - ".github/workflows/procedural-art-tests.yml"
+  pull_request:
+    paths:
+      - "tools/procedural-assets/**"
+      - ".github/workflows/procedural-art-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: procedural-art-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run procedural asset regression tests
+        run: python -m unittest discover -s tools/procedural-assets -p "test_*.py" -v
