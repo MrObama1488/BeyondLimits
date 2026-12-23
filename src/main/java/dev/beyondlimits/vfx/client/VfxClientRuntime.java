@@ -24,9 +24,10 @@ public final class VfxClientRuntime {
         REGISTRY.freeze();
     }
 
-    public static Optional<Long> accept(VfxSceneStartPayload payload, String currentDimensionId) {
+    public static Optional<Long> accept(VfxSceneStartPayload payload, String currentDimensionId,
+                                                 long clientGameTime) {
         if (payload == null) return Optional.empty();
-        return RUNNER.accept(payload.toEvent(), currentDimensionId);
+        return RUNNER.accept(payload.toEvent(), currentDimensionId, clientGameTime);
     }
 
     /** Called from a client tick/render adapter; returns phase frames for the renderer. */
