@@ -101,11 +101,15 @@ class CloudParallaxTests(unittest.TestCase):
             raw = render(32, 1488, 1.1, layer)
             alphas = []
             densities = []
-            for index in range(0, len(raw), 4):
-                red, green, blue, alpha = raw[index:index + 4]
-                self.assertEqual((red, green, blue), (red, red, red))
-                alphas.append(alpha)
-                densities.append(red)
+            row_stride = 32 * 4 + 1
+            for y in range(32):
+                row_start = y * row_stride + 1
+                row = raw[row_start:row_start + 32 * 4]
+                for index in range(0, len(row), 4):
+                    red, green, blue, alpha = row[index:index + 4]
+                    self.assertEqual((red, green, blue), (red, red, red))
+                    alphas.append(alpha)
+                    densities.append(red)
             self.assertEqual(min(alphas), 0)
             self.assertEqual(max(alphas), 255)
             self.assertTrue(any(0 < value < 255 for value in alphas))
