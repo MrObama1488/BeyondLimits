@@ -8,6 +8,7 @@ import dev.beyondlimits.registry.ModBlockEntities;
 import dev.beyondlimits.structure.GeometryProfile;
 import dev.beyondlimits.structure.StructureValidator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -66,6 +68,76 @@ public final class EffectConsoleBlockEntity extends BlockEntity implements Machi
 
     public EffectConsoleBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.EFFECT_CONSOLE.get(), pos, blockState);
+    }
+
+    /**
+     * Server-authoritative controller tick. Energy sources are discovered only
+     * in already-loaded adjacent positions; transfer itself remains bounded by
+     * EnergyTransferService and each source's per-tick allowance.
+     */
+    public static void serverTick(
+            Level level, BlockPos pos, BlockState state, EffectConsoleBlockEntity controller
+    ) {
+        if (!(level instanceof ServerLevel serverLevel) || serverLevel.isClientSide
+                || !serverLevel.getServer().isSameThread()) {
+            return;
+        }
+
+        for (Direction direction : Direction.values()) {
+            BlockPos neighborPos = pos.relative(direction);
+            if (!serverLevel.hasChunkAt(neighborPos)) {
+                continue;
+            }
+            BlockEntity neighbor = serverLevel.getBlockEntity(neighborPos);
+            if (neighbor instanceof MachineEnergyNode node && node.canExtractMachineEnergy()) {
+                dev.beyondlimits.machine.EnergyTransferService.transferFrom(serverLevel, neighborPos);
+            }
+        }
+
+        controller.updateChargeState(serverLevel.getGameTime());
+    }
+
+    private void updateChargeState(long gameTime) {
+        MachineState nextState;
+        int nextProgress;
+
+        if (machineState == MachineState.ACTIVATING) {
+            return;
+        }
+        if (machineState == MachineState.COOLDOWN && gameTime < cooldownUntilGameTime) {
+            return;
+        }
+        if (!structureValidated) {
+            nextState = MachineState.IDLE;
+            nextProgress = 0;
+        } else {
+            int stored = energyBuffer.getStored();
+            int target = MachineEnergyConfig.CONSOLE_READY_THRESHOLD;
+            nextProgress = (int) Math.min(100L, (long) stored * 100L / target);
+            if (stored >= target) {
+                nextState = MachineState.READY;
+                nextProgress = 100;
+            } else if (stored > 0) {
+                nextState = MachineState.CHARGING;
+            } else {
+                nextState = MachineState.IDLE;
+            }
+        }
+
+        if (nextState == machineState && nextProgress == chargeProgress) {
+            return;
+        }
+        machineState = nextState;
+        chargeProgress = nextProgress;
+        lastStateReason = switch (nextState) {
+            case IDLE -> structureValidated ? "energy.empty" : "structure.not_validated";
+            case CHARGING -> "energy.charging";
+            case READY -> "energy.threshold_reached";
+            case ASSEMBLING -> "machine.assembling";
+            case ACTIVATING -> "machine.activating";
+            case COOLDOWN -> "machine.cooldown";
+        };
+        setChangedAndSync();
     }
 
     public UUID getMachineId() {
