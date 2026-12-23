@@ -13,7 +13,7 @@ from pathlib import Path
 
 from generate_cloud_parallax import LAYERS, layer_pixel, render, write_sequence
 
-PNG_SIGNATURE = b"\\x89PNG\\r\\n\\x1a\\n"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
