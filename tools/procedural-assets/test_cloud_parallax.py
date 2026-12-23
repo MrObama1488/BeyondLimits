@@ -17,7 +17,6 @@ PNG_SIGNATURE = b"\\x89PNG\\r\\n\\x1a\\n"
 
 
 def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
-    """Decode the generator's deliberately simple, filter-0 RGBA8 PNG output."""
     data = path.read_bytes()
     if not data.startswith(PNG_SIGNATURE):
         raise AssertionError(f"{path.name}: invalid PNG signature")
@@ -60,7 +59,7 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
             offset = end
             break
         else:
-            raise AssertionError(f"{path.name}: unexpected chunk {kind!r}")
+            raise AssertionError(f"{path.name}: unexpected PNG chunk {kind!r}")
         offset = end
 
     if not (saw_ihdr and saw_iend) or offset != len(data):
@@ -77,10 +76,7 @@ def decode_rgba8_png(path: Path) -> tuple[int, int, bytes]:
 
 class CloudParallaxTests(unittest.TestCase):
     def test_fixed_seed_is_deterministic(self):
-        self.assertEqual(
-            render(32, 1488, 0.7, LAYERS[1]),
-            render(32, 1488, 0.7, LAYERS[1]),
-        )
+        self.assertEqual(render(32, 1488, 0.7, LAYERS[1]), render(32, 1488, 0.7, LAYERS[1]))
 
     def test_each_layer_cycle_closes_at_full_phase(self):
         for layer in LAYERS:
@@ -94,22 +90,33 @@ class CloudParallaxTests(unittest.TestCase):
         images = [render(32, 1488, 0.9, layer) for layer in LAYERS]
         self.assertEqual(len(set(images)), len(LAYERS))
 
-    def test_rgb_is_grayscale_and_alpha_is_bounded(self):
+    def test_declared_layer_radii_change_the_silhouette(self):
+        layer = dict(LAYERS[1])
+        original = render(32, 1488, 0.9, layer)
+        layer["radius_x"] *= 0.72
+        self.assertNotEqual(original, render(32, 1488, 0.9, layer))
+
+    def test_rgb_is_grayscale_and_coverage_has_soft_edges(self):
         for layer in LAYERS:
-            for u, v in ((0.5, 0.5), (0.15, 0.42), (0.82, 0.63)):
-                red, green, blue, alpha = layer_pixel(u, v, 64, 1488, 1.1, layer)
+            raw = render(32, 1488, 1.1, layer)
+            alphas = []
+            densities = []
+            for index in range(0, len(raw), 4):
+                red, green, blue, alpha = raw[index:index + 4]
                 self.assertEqual((red, green, blue), (red, red, red))
-                self.assertTrue(0 <= alpha <= 255)
+                alphas.append(alpha)
+                densities.append(red)
+            self.assertEqual(min(alphas), 0)
+            self.assertEqual(max(alphas), 255)
+            self.assertTrue(any(0 < value < 255 for value in alphas))
+            self.assertTrue(any(value > 0 for value in densities))
 
     def test_phase_changes_each_layer(self):
         for layer in LAYERS:
             with self.subTest(layer=layer["name"]):
-                self.assertNotEqual(
-                    render(32, 1488, 0.0, layer),
-                    render(32, 1488, 1.0, layer),
-                )
+                self.assertNotEqual(render(32, 1488, 0.0, layer), render(32, 1488, 1.0, layer))
 
-    def test_manifest_depth_order_and_hashes_match_files(self):
+    def test_manifest_depth_order_and_hashes_match_decoded_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             manifest = write_sequence(root, 64, 4, 12, 1488)
@@ -130,20 +137,10 @@ class CloudParallaxTests(unittest.TestCase):
                 for filename, expected_hash in zip(layer["frames"], layer["sha256"]):
                     image_path = root / layer["name"] / filename
                     self.assertTrue(image_path.is_file())
-                    self.assertEqual(
-                        hashlib.sha256(image_path.read_bytes()).hexdigest(),
-                        expected_hash,
-                    )
+                    self.assertEqual(hashlib.sha256(image_path.read_bytes()).hexdigest(), expected_hash)
                     width, height, raw = decode_rgba8_png(image_path)
                     self.assertEqual((width, height), (64, 64))
-                    pixels = raw[1::5]
-                    self.assertTrue(pixels)
-                    for y in range(height):
-                        row = raw[y * (width * 4 + 1) + 1:y * (width * 4 + 1) + 1 + width * 4]
-                        for index in range(0, len(row), 4):
-                            red, green, blue, alpha = row[index:index + 4]
-                            self.assertEqual((red, green, blue), (red, red, red))
-                            self.assertTrue(0 <= alpha <= 255)
+                    self.assertEqual(len(raw), height * (width * 4 + 1))
 
 
 if __name__ == "__main__":
