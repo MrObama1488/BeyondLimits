@@ -45,5 +45,15 @@
   "message.beyondlimits.preview_invalid_structure": "Конструкция установки изменилась или повреждена. Исправьте её и выполните повторное сканирование.",
   "message.beyondlimits.preview_no_players": "Рядом нет игроков, которым можно отправить сцену VFX.",
   "message.beyondlimits.preview_invalid_profile": "Некорректный профиль визуальной сцены",
-  "message.beyondlimits.preview_cooldown": "Консоль перезаряжается. Подождите перед следующим запуском демонстрации."
+  "message.beyondlimits.preview_cooldown": "Консоль перезаряжается. Подождите перед следующим запуском демонстрации.",
+  "menu.beyondlimits.effect_console.machine_state": "Состояние: %s",
+  "menu.beyondlimits.effect_console.energy": "Энергия: %s / %s",
+  "menu.beyondlimits.effect_console.progress": "Заряд: %s | Операция: %s",
+  "menu.beyondlimits.effect_console.controller_missing": "Контроллер машины не найден",
+  "menu.beyondlimits.machine_state.idle": "Ожидание",
+  "menu.beyondlimits.machine_state.assembling": "Сборка",
+  "menu.beyondlimits.machine_state.charging": "Зарядка",
+  "menu.beyondlimits.machine_state.ready": "Готово",
+  "menu.beyondlimits.machine_state.activating": "Активация",
+  "menu.beyondlimits.machine_state.cooldown": "Перезарядка"
 }
