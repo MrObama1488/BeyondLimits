@@ -127,6 +127,108 @@ class PngAssetValidatorTest {
                 () -> PngAssetValidator.validate(new ByteArrayInputStream(truncated)));
     }
 
+
+    @Test
+    void rejectsCorruptIdatZlibStream() throws Exception {
+        byte[] png = minimalRgbaPng(1, 1);
+        int idatLength = readInt(png, 33);
+        png[41] ^= 0x7f;
+        rewriteChunkCrc(png, 37, idatLength);
+        assertThrows(PngAssetValidator.PngValidationException.class,
+                () -> PngAssetValidator.validate(new ByteArrayInputStream(png)));
+    }
+
+    @Test
+    void rejectsInflatedScanlineLengthMismatch() throws Exception {
+        byte[] png = pngWithRawData(1, 1, new byte[4]);
+        assertThrows(PngAssetValidator.PngValidationException.class,
+                () -> PngAssetValidator.validate(new ByteArrayInputStream(png)));
+    }
+
+    @Test
+    void rejectsDuplicateIhdr() throws Exception {
+        byte[] png = minimalRgbaPng(1, 1);
+        byte[] duplicateHeader = java.util.Arrays.copyOfRange(png, 8, 33);
+        byte[] malformed = insert(png, 33, duplicateHeader);
+        assertThrows(PngAssetValidator.PngValidationException.class,
+                () -> PngAssetValidator.validate(new ByteArrayInputStream(malformed)));
+    }
+
+    @Test
+    void rejectsMissingIend() throws Exception {
+        byte[] png = minimalRgbaPng(1, 1);
+        byte[] malformed = java.util.Arrays.copyOf(png, png.length - 12);
+        assertThrows(PngAssetValidator.PngValidationException.class,
+                () -> PngAssetValidator.validate(new ByteArrayInputStream(malformed)));
+    }
+
+    @Test
+    void rejectsUnknownCriticalChunk() throws Exception {
+        byte[] png = minimalRgbaPng(1, 1);
+        byte[] unknown = chunk("ABCD", new byte[0]);
+        byte[] malformed = insert(png, 33, unknown);
+        assertThrows(PngAssetValidator.PngValidationException.class,
+                () -> PngAssetValidator.validate(new ByteArrayInputStream(malformed)));
+    }
+
+    @Test
+    void rejectsNonConsecutiveIdatChunks() throws Exception {
+        byte[] png = minimalRgbaPng(1, 1);
+        int length = readInt(png, 33);
+        int payloadStart = 41;
+        int split = Math.max(1, length / 2);
+        byte[] first = chunk("IDAT", java.util.Arrays.copyOfRange(png, payloadStart, payloadStart + split));
+        byte[] ancillary = chunk("tEXt", new byte[]{'k', 0, 'v'});
+        byte[] second = chunk("IDAT", java.util.Arrays.copyOfRange(
+                png, payloadStart + split, payloadStart + length));
+        byte[] iend = java.util.Arrays.copyOfRange(png, payloadStart + length, png.length);
+        ByteArrayOutputStream malformed = new ByteArrayOutputStream();
+        malformed.write(png, 0, 33);
+        malformed.write(first);
+        malformed.write(ancillary);
+        malformed.write(second);
+        malformed.write(iend);
+        assertThrows(PngAssetValidator.PngValidationException.class,
+                () -> PngAssetValidator.validate(new ByteArrayInputStream(malformed.toByteArray())));
+    }
+
+    private static byte[] pngWithRawData(int width, int height, byte[] raw) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        output.write(new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+        ByteArrayOutputStream header = new ByteArrayOutputStream();
+        DataOutputStream headerData = new DataOutputStream(header);
+        headerData.writeInt(width);
+        headerData.writeInt(height);
+        headerData.writeByte(8);
+        headerData.writeByte(6);
+        headerData.writeByte(0);
+        headerData.writeByte(0);
+        headerData.writeByte(0);
+        writeChunk(output, "IHDR", header.toByteArray());
+        writeChunk(output, "IDAT", deflate(raw));
+        writeChunk(output, "IEND", new byte[0]);
+        return output.toByteArray();
+    }
+
+    private static byte[] chunk(String name, byte[] payload) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        writeChunk(output, name, payload);
+        return output.toByteArray();
+    }
+
+    private static byte[] insert(byte[] source, int offset, byte[] inserted) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        output.write(source, 0, offset);
+        output.write(inserted);
+        output.write(source, offset, source.length - offset);
+        return output.toByteArray();
+    }
+
+    private static int readInt(byte[] bytes, int offset) {
+        return ((bytes[offset] & 0xff) << 24) | ((bytes[offset + 1] & 0xff) << 16)
+                | ((bytes[offset + 2] & 0xff) << 8) | (bytes[offset + 3] & 0xff);
+    }
+
     private static byte[] minimalRgbaPng(int width, int height) throws IOException {
         return pngWithRawData(width, height, new byte[height * (1 + width * 4)]);
     }
